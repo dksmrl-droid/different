@@ -80,10 +80,12 @@
     .relay-pill { padding:4px 10px; border-radius:8px; background:#1e293b; color:#94a3b8; }
     .relay-pill.active-a { background:#f8fafc; color:#0f172a; box-shadow:0 0 10px #fff; }
     .relay-pill.active-b { background:linear-gradient(135deg,#ec4899,#8b5cf6); color:#fff; box-shadow:0 0 10px #ec4899; }
-    .canvas-outer-admin { width:100%; max-width:960px; margin:0 auto; }
-    .canvas-outer-drawer { width:100%; max-width:720px; margin:0 auto; }
+    .canvas-outer-admin { width:100%; max-width:min(960px, max(320px, calc((100vh - 155px) * 4 / 3))); margin:0 auto; }
+    .canvas-outer-drawer { width:100%; max-width:min(720px, max(280px, calc((100vh - 265px) * 4 / 3))); margin:0 auto; }
     .canvas-wrapper { position:relative; width:100%; height:0; padding-top:75%; background:#fff; border-radius:18px; border:3px solid #e5e7eb; overflow:hidden; }
     .main-canvas { position:absolute; top:0; left:0; width:100%; height:100%; display:block; touch-action:none; }
+    .drawer-bottom-bar { width:100%; max-width:min(720px, max(280px, calc((100vh - 265px) * 4 / 3))); margin:10px auto 0; display:flex; justify-content:flex-end; }
+    .btn-clear-safe { padding:7px 14px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-size:0.84rem; }
     .reaction-banner { position:absolute; top:18px; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,#f97316,#ef4444); color:#fff; padding:12px 28px; border-radius:999px; font-size:1.45rem; font-weight:900; border:3px solid #fde047; z-index:20; white-space:nowrap; }
     .round-overlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(11,15,25,0.88); color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px; z-index:30; }
     .round-overlay h2 { font-size:2.1rem; margin-bottom:12px; color:#fde047; }
@@ -328,13 +330,16 @@
           <button class="tool-btn size-btn active" onclick="setSize(7,this)">보통</button>
           <button class="tool-btn size-btn" onclick="setSize(14,this)">굵게</button>
           <button class="tool-btn size-btn" onclick="setSize(28,this)">색칠</button>
-          <button class="tool-btn" id="btnUndo" onclick="undoStroke()">↩ 내선취소</button>
-          <button class="tool-btn" id="btnClear" style="background:#fee2e2; color:#b91c1c;" onclick="clearCanvas()">🗑 내그림지우기</button>
+          <span style="width:1px; height:22px; background:#d1d5db;"></span>
+          <button class="tool-btn" id="btnUndo" onclick="undoStroke()">↩ 되돌리기</button>
         </div>
         <div class="canvas-outer-drawer">
           <div class="canvas-wrapper">
             <canvas id="drawerCanvas" class="main-canvas" width="800" height="600"></canvas>
           </div>
+        </div>
+        <div class="drawer-bottom-bar">
+          <button class="btn-clear-safe" id="btnClear" onclick="clearCanvas()">🗑 내그림 전체지우기</button>
         </div>
       </div>
     </div>
@@ -359,7 +364,6 @@
       <div style="text-align:right; margin-top:12px;"><button class="btn-primary" onclick="reconnectDb()">연결 및 저장</button></div>
     </div>
   </div>
-
   <script>
     const DEFAULT_DB_URL = "https://castle-23d2c-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ROOM_ROOT = "catchmind_rooms";
@@ -398,12 +402,11 @@
     let roundStartTime=0, currentMission="normal", roundWinners=[], gallery=[];
     let stats={fastestGuess:null,fastestDraw:null,wrongCounts:{}}, isMuted=false;
 
-    // 캔버스 증분 & 배치(1회) 렌더링 상태
     let adminStrokesMap={}, stuStrokesMap={}, stuStrokeSubOn=false;
     let adminRedrawPending=false, stuRedrawPending=false;
     let isDrawing=false, currentColor="#111827", currentSize=7;
     let currentPoints=[], curStrokeId="", lastChunkTime=0, myActiveSlot="A";
-    let prevStuKey="", lastSeenTurnKey="", wasMyDraw=false, stuCanvasReady=false;
+    let prevStuKey="", lastSeenTurnKey="", wasMyDraw=false, stuCanvasReady=false, lastSubmitTime=0;
 
     const serverNow = () => Date.now() + serverOffset;
 
@@ -428,7 +431,6 @@
     function closeDbModal() { document.getElementById("dbModal").classList.add("hidden"); }
     function reconnectDb() { const u=document.getElementById("inputDbUrl").value.trim(); if(u){initFirebase(u); closeDbModal();} }
 
-    // 효과음 & 폭죽
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     function playTone(f,d,t="sine",dl=0) {
@@ -452,7 +454,6 @@
       for(let i=0;i<40;i++){ const c=document.createElement("div"); c.className="confetti"; c.style.left=Math.random()*100+"vw"; c.style.background=cols[i%cols.length]; c.style.animationDuration=(1.5+Math.random()*1.4)+"s"; document.body.appendChild(c); setTimeout(()=>c.remove(),3000); }
     }
 
-    // 제시어 관리
     function loadWords() {
       try { wordPool = JSON.parse(localStorage.getItem("cm_words_v4")) || [...DEFAULT_WORDS]; } catch { wordPool=[...DEFAULT_WORDS]; }
       document.getElementById("wordCountBadge").textContent = wordPool.length;
@@ -484,7 +485,6 @@
     }
     const MISSION_LABELS = { normal:"", black_only:"🖤 2R: 검정 펜 전용!", no_erase:"🚫 3R: 취소·지우기 금지!", multi_winner:"⚡ 4R: 선착순 50/30/10점!", double:"🔥 역전 찬스! 점수 2배!" };
 
-    // 공용 타임스탬프 기반 20초 릴레이 계산
     function computeRelayInfo(st) {
       if (!st || st.status!=="playing" || !st.roundEndTime) return { remSec:120, relayLeft:20, slot:"A", activeId:st?.drawerAId, seg:0 };
       const remMs = Math.max(0, st.roundEndTime - serverNow());
@@ -498,7 +498,6 @@
       return { remSec, relayLeft, slot, activeId:(slot==="A"?st.drawerAId:st.drawerBId), seg };
     }
 
-    // 공용 선 렌더링 + 배치 재렌더링 (다중 삭제 시 1회만 그림)
     function drawStrokeObj(ctx, canvas, s) {
       if (!s || !s.points || s.points.length<1) return;
       ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
@@ -772,12 +771,15 @@
       const word = adminState.selectedWord; if (!word) return;
       const guesser = adminPlayers[g.playerId]; if (!guesser) return;
       const isTeam = gameMode==="team";
-      if (isTeam && (!guesser.team || !TEAMS[guesser.team])) return;
+
+      if (isTeam && (!guesser.team || !TEAMS[guesser.team] || guesser.team === adminState.drawingTeamId)) return;
+      if (!isTeam && g.playerId === adminState.drawerAId) return;
 
       const cleanG = g.text.replace(/\s+/g,""), cleanW = word.replace(/\s+/g,"");
       const wKey = isTeam ? guesser.team : guesser.id;
       const wLabel = isTeam ? `${TEAMS[guesser.team].name}(${guesser.name})` : `${guesser.avatar} ${guesser.name}`;
-      const dLabel = isTeam ? TEAMS[adminState.drawingTeamId].name : `${adminPlayers[adminState.drawerAId].avatar} ${adminPlayers[adminState.drawerAId].name}`;
+      const dPlayer = adminPlayers[adminState.drawerAId];
+      const dLabel = isTeam ? (TEAMS[adminState.drawingTeamId]?.name || "출제팀") : (dPlayer ? `${dPlayer.avatar} ${dPlayer.name}` : "출제자");
 
       if (cleanG === cleanW) {
         const elapsed = ((serverNow() - roundStartTime)/1000).toFixed(1);
@@ -787,7 +789,7 @@
           roundWinners.push({key:wKey,name:wLabel,rank,pts});
           sfxCorrect(); launchConfetti(); addScore(wKey,pts);
           roomRef.child(`state/multiWinners/${wKey}`).set(rank);
-          if (rank===1) { addScore(adminState.drawerAId,20); updateSpeedStats(`${guesser.avatar} ${guesser.name}`,dLabel,elapsed,word); }
+          if (rank===1) { if(dPlayer) addScore(adminState.drawerAId,20); updateSpeedStats(`${guesser.avatar} ${guesser.name}`,dLabel,elapsed,word); }
           document.getElementById("lblMultiWinners").textContent = roundWinners.map(w=>`${w.rank}등 ${w.name}`).join(" | ");
           const target = Math.min(3, Object.keys(adminPlayers).filter(p=>p!==adminState.drawerAId).length);
           if (roundWinners.length>=target) {
@@ -801,7 +803,8 @@
         }
         isTurnActive=false; sfxCorrect(); launchConfetti();
         const isD = currentMission==="double", gPts=isD?40:20, dPts=isD?20:10;
-        addScore(wKey,gPts); addScore(isTeam?adminState.drawingTeamId:adminState.drawerAId, dPts);
+        addScore(wKey,gPts);
+        if (isTeam || dPlayer) addScore(isTeam?adminState.drawingTeamId:adminState.drawerAId, dPts);
         updateSpeedStats(`${guesser.avatar} ${guesser.name}`,dLabel,elapsed,word);
         saveToGallery(dLabel,word,`${wLabel} 정답!`);
         roomRef.child("state").update({status:"round_end",winner:wLabel});
@@ -820,6 +823,7 @@
     }
 
     function addScore(key, delta) {
+      if (!key) return;
       const p = gameMode==="team" ? `teamScores/${key}` : `players/${key}/score`;
       roomRef.child(p).transaction(c => Math.max(0, (c||0)+delta));
     }
@@ -831,13 +835,16 @@
       if (!isTurnActive) return;
       isTurnActive=false; sfxTimeout();
       const isTeam=gameMode==="team", dKey=isTeam?adminState.drawingTeamId:adminState.drawerAId;
-      const dLabel=isTeam?TEAMS[dKey].name:`${adminPlayers[dKey].avatar} ${adminPlayers[dKey].name}`, word=adminState.selectedWord;
+      const dPlayer = adminPlayers[dKey];
+      const dLabel = isTeam ? (TEAMS[dKey]?.name || "출제팀") : (dPlayer ? `${dPlayer.avatar} ${dPlayer.name}` : "출제자");
+      const word = adminState.selectedWord || "-";
       if (currentMission==="multi_winner" && roundWinners.length) {
         const sum=roundWinners.map(w=>`${w.rank}등 ${w.name}(+${w.pts})`).join(" / ");
         saveToGallery(dLabel,word,sum); roomRef.child("state").update({status:"round_end",winner:sum});
         showRoundOverlay("⏰ 시간 종료!", `정답: [ ${word} ]\n${sum}`);
       } else {
-        addScore(dKey,-5); saveToGallery(dLabel,word,"시간 초과");
+        if (isTeam || dPlayer) addScore(dKey,-5);
+        saveToGallery(dLabel,word,"시간 초과");
         roomRef.child("state").update({status:"round_end",winner:null});
         showRoundOverlay("⏰ 시간 초과!", `정답은 [ ${word} ] 였습니다. (출제 ${dLabel} -5점)`);
       }
@@ -1007,6 +1014,8 @@
         stuStrokesMap = {};
         redrawAllStrokes("drawerCanvas", stuStrokesMap);
         currentColor = "#111827";
+        const sizeBtns = document.querySelectorAll(".size-btn");
+        if (sizeBtns[1]) setSize(7, sizeBtns[1]);
       }
 
       const info = computeRelayInfo(stuState);
@@ -1107,7 +1116,6 @@
         if (myActiveSlot==="A") {
           cBtns.forEach(b=>{if(b.dataset.hex!=="#111827")b.disabled=true;}); setColor("#111827",cBtns[0]);
         } else {
-          // B는 검정만 비활성화하고, 직전에 쓰던 컬러 색상이 있으면 그대로 유지!
           cBtns.forEach(b=>{if(b.dataset.hex==="#111827")b.disabled=true;});
           if (currentColor === "#111827") setColor("#ef4444", cBtns[1]);
           else {
@@ -1133,16 +1141,17 @@
       }, 250);
     }
     function submitAnswer() {
+      if (Date.now() - lastSubmitTime < 400) return;
       const inp=document.getElementById("inputAnswer"), txt=inp.value.trim();
       if (!txt || !stuState || stuState.status!=="playing") return;
       if (Date.now() < parseInt(localStorage.getItem("cm_cooldown_until")||"0")) return;
+      lastSubmitTime = Date.now();
       const cG=txt.replace(/\s+/g,""), cW=(stuState.selectedWord||"").replace(/\s+/g,"");
       roomRef.child("guesses").push({ playerId:myStudentId, playerName:myStudentName, text:txt, turnKey:stuState.turnKey||"", ts:Date.now() });
       inp.value="";
       if (cG !== cW) localStorage.setItem("cm_cooldown_until", String(Date.now()+10000));
     }
 
-    // ================= 0.2초 조각 전송 그리기 엔진 (덧칠 가능) =================
     function flushChunk(keepLastPoint=false) {
       if (!currentPoints.length || !roomRef || !stuState || stuState.status!=="playing") {
         isDrawing=false; currentPoints=[]; return;
