@@ -159,14 +159,26 @@
     @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 
-    /* 2중 투명 레이어 캔버스 */
+    /* 100% 호환되는 4:3 고정 화이트보드 레이어 */
+    .canvas-outer-admin { width: 100%; max-width: 960px; margin: 0 auto; }
+    .canvas-outer-drawer { width: 100%; max-width: 720px; margin: 0 auto; }
     .canvas-wrapper {
-      position: relative; background: #fff; border-radius: 18px; border: 3px solid #e5e7eb;
-      overflow: hidden; aspect-ratio: 4 / 3; width: 100%;
+      position: relative;
+      width: 100%;
+      height: 0;
+      padding-top: 75%; /* 4:3 비율 고정 */
+      background: #ffffff;
+      border-radius: 18px;
+      border: 3px solid #e5e7eb;
+      overflow: hidden;
     }
-    .admin-canvas-size { width: 100%; max-width: calc((100vh - 160px) * 4 / 3); margin: 0 auto; }
-    .drawer-canvas-wrap { width: 100%; max-width: calc((100vh - 230px) * 4 / 3); margin: 0 auto; }
-    .layer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .layer-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: block;
+      touch-action: none;
+    }
 
     .reaction-banner {
       position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
@@ -176,9 +188,10 @@
     }
 
     .round-overlay {
-      position: absolute; inset: 0; background: rgba(11, 15, 25, 0.88); color: #fff;
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(11, 15, 25, 0.88); color: #fff;
       display: flex; flex-direction: column; justify-content: center; align-items: center;
-      text-align: center; padding: 24px; z-index: 30; backdrop-filter: blur(4px);
+      text-align: center; padding: 24px; z-index: 30;
     }
     .round-overlay h2 { font-size: 2.2rem; margin-bottom: 12px; color: #fde047; }
     .round-overlay p { font-size: 1.3rem; margin-bottom: 20px; color: #e2e8f0; font-weight: 700; white-space: pre-line; }
@@ -247,13 +260,13 @@
     .award-card { border-radius: 16px; padding: 18px; text-align: center; }
     .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
     .gallery-item { background: #fff; border: 2px solid #e5e7eb; border-radius: 14px; overflow: hidden; text-align: center; }
-    .gallery-item img { width: 100%; aspect-ratio: 4/3; object-fit: contain; background: #fff; border-bottom: 1px solid #e5e7eb; }
+    .gallery-item img { width: 100%; display: block; background: #fff; border-bottom: 1px solid #e5e7eb; }
     .gallery-item .meta { padding: 10px; font-size: 0.92rem; }
 
     .confetti { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 999; pointer-events: none; animation: fall linear forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; display: flex; justify-content: center; align-items: center; padding: 16px; }
+    .modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.65); z-index: 100; display: flex; justify-content: center; align-items: center; padding: 16px; }
     .modal-content { background: #fff; color: #1f2937; border-radius: 16px; max-width: 560px; width: 100%; padding: 20px; max-height: 85vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   </style>
@@ -353,14 +366,16 @@
       </div>
 
       <div class="admin-game-layout">
-        <div class="canvas-wrapper admin-canvas-size">
-          <canvas id="adminCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
-          <canvas id="adminCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
-          <div id="reactionBanner" class="reaction-banner hidden">🔥 거의 다 왔어요!!</div>
-          <div id="roundOverlay" class="round-overlay hidden">
-            <h2 id="overlayTitle">차례 준비 중</h2>
-            <p id="overlayDesc">출제자가 단어를 고르고 있습니다...</p>
-            <button id="btnNextTurnOverlay" class="btn-primary hidden" style="font-size:1.2rem; padding:14px 28px;" onclick="proceedNextTurn()">다음 차례 시작 ▶</button>
+        <div class="canvas-outer-admin">
+          <div class="canvas-wrapper">
+            <canvas id="adminCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
+            <canvas id="adminCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
+            <div id="reactionBanner" class="reaction-banner hidden">🔥 거의 다 왔어요!!</div>
+            <div id="roundOverlay" class="round-overlay hidden">
+              <h2 id="overlayTitle">차례 준비 중</h2>
+              <p id="overlayDesc">출제자가 단어를 고르고 있습니다...</p>
+              <button id="btnNextTurnOverlay" class="btn-primary hidden" style="font-size:1.2rem; padding:14px 28px;" onclick="proceedNextTurn()">다음 차례 시작 ▶</button>
+            </div>
           </div>
         </div>
 
@@ -477,9 +492,11 @@
           <button class="tool-btn" id="btnUndo" onclick="undoStroke()">↩ 되돌리기</button>
           <button class="tool-btn" id="btnClear" style="background:#fee2e2; color:#b91c1c;" onclick="clearCanvas()">🗑 내그림지우기</button>
         </div>
-        <div class="canvas-wrapper drawer-canvas-wrap">
-          <canvas id="drawerCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
-          <canvas id="drawerCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
+        <div class="canvas-outer-drawer">
+          <div class="canvas-wrapper">
+            <canvas id="drawerCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
+            <canvas id="drawerCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
+          </div>
         </div>
       </div>
     </div>
@@ -529,21 +546,16 @@
       yellow: { id: "yellow", name: "🟡 노랑팀", color: "#eab308" }
     };
 
-    // A(밑그림) + B(색칠) 협동이 꼭 필요한 4학년 맞춤 100단어 (띄어쓰기 없음)
     const DEFAULT_WORDS = [
-      // 장소·풍경·상황 (25)
       "놀이공원","워터파크","영화관","수족관","식물원","미술관","캠핑장","스키장","찜질방","미용실",
       "편의점","분식집","세차장","주유소","지하철","해수욕장","회전목마","바이킹","불꽃놀이","무지개다리",
       "열대우림","오아시스","화산폭발","일출","단풍놀이",
-      // 음식·디저트 (25)
       "비빔밥","부대찌개","탕수육","떡볶이","오므라이스","스파게티","김치볶음밥","삼계탕","팥빙수","탕후루",
       "마카롱","생일케이크","파르페","샌드위치","타코야끼","치즈돈까스","계란말이","컵라면","솜사탕","호떡",
       "회오리감자","닭꼬치","붕어빵","모둠초밥","샐러드",
-      // 동물·생물 (25)
       "카멜레온","플라밍고","공작새","앵무새","열대어","흰동가리","해파리","불가사리","무당벌레","장수풍뎅이",
       "반딧불이","사마귀","도마뱀","청개구리","너구리","라쿤","판다","얼룩말","북극곰","펭귄",
       "범고래","가오리","랍스터","바다거북","고슴도치",
-      // 직업·캐릭터·물건·탈것 (25)
       "우주비행사","소방관","마술사","요리사","경찰관","수의사","피에로","해적선","산타클로스","루돌프",
       "드라큘라","할로윈호박","우주선","열기구","잠수함","소방차","구급차","경찰차","트램펄린","보물상자",
       "크리스마스트리","팔레트","지구본","태극기","모래시계"
@@ -553,7 +565,6 @@
     let myStudentId = null, myStudentName = null, selectedAvatar = null;
     let prevStuStateKey = "", lastSeenTurnKey = "", wasMyActiveDraw = false, drawerCanvasInitialized = false;
 
-    // 관리자 상태
     let gameMode = "team";
     let wordPool = [], usedWords = new Set();
     let totalRounds = 8, enableMissions = true, enableDouble = true;
@@ -566,7 +577,6 @@
     let isMuted = false, currentRoomData = null;
     let latestStrokesA = null, latestStrokesB = null, latestCurrentA = null, latestCurrentB = null;
 
-    // 그리기 상태 (학생)
     let isDrawing = false, isEraser = false;
     let currentColor = "#111827", savedBrushSize = 7, currentSize = 7;
     let currentPoints = [], lastSendTime = 0, myActiveLayer = "A";
@@ -1059,7 +1069,6 @@
       if (!guesser) return;
 
       const isTeam = gameMode === "team";
-      // 중도 합류 미배정 학생 예외 차단
       if (isTeam && (!guesser.team || !TEAMS[guesser.team])) return;
 
       const cleanGuess = g.text.replace(/\s+/g, "");
@@ -1453,7 +1462,6 @@
         drawerCanvasInitialized = true;
       }
 
-      // 파트너의 마지막 선(0.1초 지연)도 실시간으로 내 태블릿 도화지에 동기화
       roomRef.child("strokesA").on("value", snap => {
         if (myActiveLayer !== "A" || !isDrawing) redrawSingleDrawerLayer("A", snap.val());
       });
@@ -1561,7 +1569,6 @@
         document.getElementById("stuStatusTitle").textContent = myTeamInfo ? `${myTeamInfo.name} 배정 완료!` : "입장 완료! 대기 중...";
         document.getElementById("stuStatusDesc").textContent = "선생님이 게임을 시작하면 바로 시작됩니다.";
       } else if (isTeam && !me.team) {
-        // 중도 합류 미배정 학생 관전 모드
         statusCard.classList.remove("hidden");
         document.getElementById("stuStatusTitle").textContent = "👀 관전 중 (팀 미배정)";
         document.getElementById("stuStatusDesc").textContent = "게임이 이미 진행 중입니다. 앞 화면을 보며 함께 즐겨주세요!";
