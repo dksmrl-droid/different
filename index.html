@@ -4,278 +4,133 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>우리반 캐치마인드</title>
-  <!-- Firebase v10 compat -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
-    :root {
-      --primary: #6366f1;
-      --danger: #ef4444;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #1f2937;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; transition: background 0.3s; }
-
-    /* 관리자 전용 다크 게임쇼 테마 */
-    body.admin-dark {
-      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 70%);
-      color: #f8fafc;
-    }
-    body.admin-dark .card {
-      background: #161e2e; border: 2px solid #2d3748; color: #f8fafc;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
-    }
-    body.admin-dark .student-card { background: #1e293b; border-color: #334155; color: #f8fafc; }
-    body.admin-dark .game-header {
-      background: #161e2e; border: 2px solid #334155; color: #fff;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
-    }
-    body.admin-dark .score-item { background: #1e293b; color: #f8fafc; border: 2px solid #334155; }
-    body.admin-dark .score-item.is-drawer {
-      background: #312e81; border-color: #818cf8;
-      box-shadow: 0 0 12px rgba(129, 140, 248, 0.45);
-    }
-    body.admin-dark .score-pts { color: #fde047; }
-    body.admin-dark .canvas-wrapper {
-      background: #ffffff; border: 5px solid #6366f1;
-      box-shadow: 0 0 38px rgba(99, 102, 241, 0.45);
-    }
-    body.admin-dark .award-card {
-      background: linear-gradient(135deg, #312e81, #1e1b4b); border: 2px solid #fbbf24; color: #fff;
-    }
-    body.admin-dark .gallery-item { background: #1e293b; border-color: #475569; color: #fff; }
-    body.admin-dark input[type="number"] { background: #0f172a; color: #fff; border-color: #475569; }
-
-    /* 학생 차례 번쩍임 효과 */
-    @keyframes flashTurn {
-      0%, 100% { box-shadow: inset 0 0 0 0 rgba(250, 204, 21, 0); }
-      25%, 75% { box-shadow: inset 0 0 0 14px rgba(250, 204, 21, 0.95); background: #fef9c3; }
-    }
-    body.turn-flash { animation: flashTurn 1.2s ease-in-out; }
-
-    button { cursor: pointer; border: none; border-radius: 12px; font-weight: 800; transition: transform 0.12s, background 0.15s; }
-    button:active:not(:disabled) { transform: scale(0.96); }
-    button:disabled { opacity: 0.3; cursor: not-allowed; }
-    input, textarea, select { border: 2px solid #d1d5db; border-radius: 10px; padding: 10px; font-size: 1rem; outline: none; }
-    input:focus, textarea:focus { border-color: var(--primary); }
-
-    .hidden { display: none !important; }
-    .topbar {
-      background: #090d16; color: #fff; padding: 8px 16px; border-bottom: 1px solid #1e293b;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
-    .topbar h1 { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-    .topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .btn-sm { padding: 5px 11px; font-size: 0.82rem; background: rgba(255,255,255,0.14); color: #fff; }
-    .btn-sm:hover { background: rgba(255,255,255,0.25); }
-
-    .container { max-width: 1460px; margin: 0 auto; padding: 12px 16px; }
-    .card { background: var(--card); border-radius: 18px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
-
-    /* 홈 화면 */
-    .home-box { max-width: 500px; margin: 30px auto; text-align: center; }
-    .home-box h2 { font-size: 1.85rem; margin-bottom: 10px; }
-    .home-btns { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
-    .btn-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; padding: 13px 18px; font-size: 1.05rem; }
-    .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: #fff; padding: 13px 18px; font-size: 1.05rem; }
-    .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; padding: 8px 12px; font-size: 0.88rem; }
-    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; padding: 8px 12px; font-size: 0.88rem; }
-    .btn-info { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; padding: 8px 12px; font-size: 0.88rem; }
-    .btn-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); color: #fff; padding: 8px 12px; font-size: 0.88rem; }
-    .btn-dark { background: #334155; color: #f8fafc; padding: 8px 12px; font-size: 0.88rem; border: 1px solid #475569; }
-
-    /* 모드 선택 탭 */
-    .mode-switch { display: inline-flex; background: #0f172a; padding: 5px; border-radius: 14px; border: 2px solid #334155; gap: 6px; }
-    .mode-btn { padding: 9px 18px; font-size: 1rem; background: transparent; color: #94a3b8; border-radius: 10px; }
-    .mode-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 10px rgba(99,102,241,0.4); }
-
-    /* 대기실 & 팀 배정 */
-    .room-code-badge {
-      display: inline-block; background: linear-gradient(135deg, #312e81, #4338ca); color: #fde047;
-      font-size: 2.5rem; font-weight: 900; letter-spacing: 8px; padding: 8px 26px;
-      border-radius: 16px; border: 3px solid #818cf8; margin: 6px 0;
-    }
-    .team-summary-bar {
-      display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px;
-      background: #0f172a; border-radius: 12px; border: 1px solid #334155; font-size: 0.92rem; font-weight: 800;
-    }
-    .team-pill { padding: 4px 10px; border-radius: 8px; background: #1e293b; }
-    .team-pill.over { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
-
-    .student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; margin-top: 14px; }
-    .student-card {
-      position: relative; background: #f9fafb; border: 3px solid #e5e7eb; border-radius: 16px;
-      padding: 14px 10px; text-align: center; transition: 0.2s;
-    }
-    .student-card .avatar { font-size: 2.3rem; display: block; margin-bottom: 4px; }
-    .student-card .name { font-weight: 800; font-size: 1.08rem; }
-    .btn-remove {
-      position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
-      background: #ef4444; color: #fff; font-size: 0.75rem; line-height: 24px; padding: 0;
-    }
-    .team-assign-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; }
-    .team-pick-btn { padding: 5px 0; font-size: 0.78rem; border-radius: 8px; color: #fff; opacity: 0.45; }
-    .team-pick-btn.selected { opacity: 1; transform: scale(1.06); box-shadow: 0 0 0 2px #fff; }
-
-    /* 캐릭터 선택 그리드 */
-    .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 18px; }
-    .avatar-btn { font-size: 2rem; padding: 10px 0; background: #f9fafb; border: 2px solid #e5e7eb; border-radius: 14px; position: relative; }
-    .avatar-btn.selected { border-color: var(--primary); background: #eef2ff; transform: scale(1.06); box-shadow: 0 0 0 3px rgba(99,102,241,0.25); }
-    .avatar-btn.taken { background: #e5e7eb; opacity: 0.35; cursor: not-allowed; filter: grayscale(1); }
-    .avatar-btn.taken::after {
-      content: "사용중"; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
-      font-size: 0.65rem; background: #374151; color: #fff; padding: 1px 5px; border-radius: 6px;
-    }
-
-    /* 관리자 게임 화면 */
-    .admin-game-layout { display: grid; grid-template-columns: 1fr 350px; gap: 16px; align-items: start; }
-    @media (max-width: 1000px) { .admin-game-layout { grid-template-columns: 1fr; } }
-
-    .game-header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      margin-bottom: 10px; padding: 10px 14px; background: #fff; border-radius: 14px;
-    }
-    .badge { padding: 6px 12px; border-radius: 999px; font-weight: 900; font-size: 0.92rem; }
-    .badge-round { background: #312e81; color: #c7d2fe; border: 1px solid #6366f1; }
-    .badge-mission { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; animation: pulse 1.1s infinite; }
-    .badge-multi { background: #0f766e; color: #ccfbf1; border: 2px solid #2dd4bf; font-size: 0.9rem; }
-    .badge-timer { background: #0f172a; color: #38bdf8; border: 2px solid #38bdf8; font-size: 1.4rem; min-width: 88px; text-align: center; font-variant-numeric: tabular-nums; }
-    .badge-timer.urgent { background: #7f1d1d; color: #fecaca; border-color: #ef4444; animation: shake 0.4s infinite; }
-    .badge-hint { background: #064e3b; color: #6ee7b7; border: 2px solid #10b981; font-size: 1.25rem; letter-spacing: 3px; }
-
-    /* 바통 터치 바 */
-    .relay-bar {
-      display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 6px 12px;
-      border-radius: 12px; border: 1px solid #334155; font-size: 0.92rem; font-weight: 800;
-    }
-    .relay-pill { padding: 4px 10px; border-radius: 8px; background: #1e293b; color: #94a3b8; }
-    .relay-pill.active-a { background: #f8fafc; color: #0f172a; box-shadow: 0 0 10px #fff; }
-    .relay-pill.active-b { background: linear-gradient(135deg, #ec4899, #8b5cf6); color: #fff; box-shadow: 0 0 10px #ec4899; }
-
-    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-    @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-
-    /* 100% 호환되는 4:3 고정 화이트보드 레이어 */
-    .canvas-outer-admin { width: 100%; max-width: 960px; margin: 0 auto; }
-    .canvas-outer-drawer { width: 100%; max-width: 720px; margin: 0 auto; }
-    .canvas-wrapper {
-      position: relative;
-      width: 100%;
-      height: 0;
-      padding-top: 75%; /* 4:3 비율 고정 */
-      background: #ffffff;
-      border-radius: 18px;
-      border: 3px solid #e5e7eb;
-      overflow: hidden;
-    }
-    .layer-canvas {
-      position: absolute;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      display: block;
-      touch-action: none;
-    }
-
-    .reaction-banner {
-      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
-      background: linear-gradient(135deg, #f97316, #ef4444); color: #fff;
-      padding: 12px 28px; border-radius: 999px; font-size: 1.5rem; font-weight: 900;
-      border: 3px solid #fde047; box-shadow: 0 8px 25px rgba(239,68,68,0.5); z-index: 20; white-space: nowrap;
-    }
-
-    .round-overlay {
-      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(11, 15, 25, 0.88); color: #fff;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      text-align: center; padding: 24px; z-index: 30;
-    }
-    .round-overlay h2 { font-size: 2.2rem; margin-bottom: 12px; color: #fde047; }
-    .round-overlay p { font-size: 1.3rem; margin-bottom: 20px; color: #e2e8f0; font-weight: 700; white-space: pre-line; }
-
-    /* 우측 사이드바 */
-    .right-sidebar { display: flex; flex-direction: column; gap: 12px; }
-    .scoreboard-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .score-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 12px; background: #f9fafb; border-radius: 10px; border: 2px solid transparent; font-size: 0.95rem;
-    }
-    .score-pts { font-weight: 900; color: var(--primary); font-size: 1.15rem; }
-
-    /* 대형 오답 전광판 */
-    .billboard-card {
-      background: #0f172a !important; border: 3px solid #38bdf8 !important;
-      padding: 14px !important; min-height: 290px; display: flex; flex-direction: column;
-    }
-    .billboard-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; overflow: hidden; }
-    .billboard-item {
-      padding: 11px 14px; border-radius: 14px; color: #fff; font-weight: 900;
-      font-size: 1.38rem; line-height: 1.25; border: 2px solid rgba(255,255,255,0.35);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3); animation: popIn 0.22s ease-out;
-      word-break: keep-all;
-    }
-    .billboard-item .who { font-size: 0.95rem; opacity: 0.9; display: block; margin-bottom: 2px; }
-    @keyframes popIn { from { opacity: 0; transform: translateY(-10px) scale(0.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
-    /* 학생 화면 */
-    .student-top-bar {
-      position: sticky; top: 0; z-index: 50; background: #fff; padding: 10px 12px;
-      border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 10px;
-    }
-    .stu-relay-badge {
-      background: #fef3c7; color: #b45309; border: 2px solid #f59e0b;
-      padding: 2px 10px; border-radius: 999px; font-size: 0.95rem; font-weight: 900;
-    }
-    .answer-form { display: flex; gap: 8px; margin-top: 8px; }
-    .answer-form input { flex: 1; font-size: 1.15rem; padding: 11px; }
-    .cooldown-msg { color: var(--danger); font-weight: 800; font-size: 0.92rem; margin-top: 6px; text-align: center; }
-
-    .draw-header-compact {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      background: #eef2ff; padding: 6px 14px; border-radius: 12px; margin-bottom: 8px;
-    }
-    .draw-tools {
-      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
-      background: #fff; padding: 7px 10px; border-radius: 12px; margin-bottom: 8px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    }
-    .color-btn { width: 28px; height: 28px; border-radius: 50%; border: 3px solid #e5e7eb; }
-    .color-btn.active { border-color: #111827; transform: scale(1.16); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6366f1; }
-    .tool-btn { padding: 5px 10px; background: #e5e7eb; color: #1f2937; font-size: 0.82rem; }
-    .tool-btn.active { background: var(--primary); color: #fff; }
-    .mission-alert-stu { background: #fef3c7; color: #b45309; border: 2px solid #f59e0b; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.85rem; }
-    .my-turn-banner {
-      background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; text-align: center;
-      padding: 8px; border-radius: 10px; font-weight: 900; font-size: 1.1rem; margin-bottom: 8px;
-    }
-
-    .word-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .word-choice-btn { padding: 26px 14px; font-size: 1.5rem; background: #eef2ff; color: var(--primary); border: 3px solid var(--primary); border-radius: 16px; }
-
-    /* 결과 & 명작 갤러리 */
-    .awards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0; }
-    .award-card { border-radius: 16px; padding: 18px; text-align: center; }
-    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
-    .gallery-item { background: #fff; border: 2px solid #e5e7eb; border-radius: 14px; overflow: hidden; text-align: center; }
-    .gallery-item img { width: 100%; display: block; background: #fff; border-bottom: 1px solid #e5e7eb; }
-    .gallery-item .meta { padding: 10px; font-size: 0.92rem; }
-
-    .confetti { position: fixed; width: 10px; height: 10px; top: -10px; z-index: 999; pointer-events: none; animation: fall linear forwards; }
-    @keyframes fall { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
-
-    .modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.65); z-index: 100; display: flex; justify-content: center; align-items: center; padding: 16px; }
-    .modal-content { background: #fff; color: #1f2937; border-radius: 16px; max-width: 560px; width: 100%; padding: 20px; max-height: 85vh; overflow-y: auto; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    :root { --primary:#6366f1; --danger:#ef4444; --success:#10b981; --warning:#f59e0b; --bg:#f3f4f6; --card:#fff; --text:#1f2937; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Pretendard','Malgun Gothic',sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+    body.admin-dark { background:radial-gradient(circle at top,#1e1b4b 0%,#090d16 70%); color:#f8fafc; }
+    body.admin-dark .card { background:#161e2e; border:2px solid #2d3748; color:#f8fafc; box-shadow:0 10px 25px rgba(0,0,0,0.45); }
+    body.admin-dark .student-card { background:#1e293b; border-color:#334155; color:#f8fafc; }
+    body.admin-dark .game-header { background:#161e2e; border:2px solid #334155; color:#fff; }
+    body.admin-dark .score-item { background:#1e293b; color:#f8fafc; border:2px solid #334155; }
+    body.admin-dark .score-item.is-drawer { background:#312e81; border-color:#818cf8; }
+    body.admin-dark .score-pts { color:#fde047; }
+    body.admin-dark .canvas-wrapper { background:#fff; border:5px solid #6366f1; box-shadow:0 0 35px rgba(99,102,241,0.45); }
+    body.admin-dark .award-card { background:linear-gradient(135deg,#312e81,#1e1b4b); border:2px solid #fbbf24; color:#fff; }
+    body.admin-dark .gallery-item { background:#1e293b; border-color:#475569; color:#fff; }
+    body.admin-dark input[type="number"] { background:#0f172a; color:#fff; border-color:#475569; }
+    @keyframes flashTurn { 0%,100%{box-shadow:inset 0 0 0 0 rgba(250,204,21,0);} 25%,75%{box-shadow:inset 0 0 0 14px rgba(250,204,21,0.95); background:#fef9c3;} }
+    body.turn-flash { animation:flashTurn 1.2s ease-in-out; }
+    button { cursor:pointer; border:none; border-radius:12px; font-weight:800; transition:0.12s; }
+    button:active:not(:disabled) { transform:scale(0.96); }
+    button:disabled { opacity:0.3; cursor:not-allowed; }
+    input,textarea { border:2px solid #d1d5db; border-radius:10px; padding:10px; font-size:1rem; outline:none; }
+    input:focus,textarea:focus { border-color:var(--primary); }
+    .hidden { display:none !important; }
+    .topbar { background:#090d16; color:#fff; padding:8px 16px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .topbar-left { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .topbar h1 { font-size:1.1rem; }
+    .top-room-badge { background:#312e81; color:#fde047; border:2px solid #818cf8; padding:4px 12px; border-radius:999px; font-weight:900; font-size:0.95rem; letter-spacing:2px; }
+    .topbar-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .btn-sm { padding:5px 11px; font-size:0.82rem; background:rgba(255,255,255,0.14); color:#fff; }
+    .container { max-width:1460px; margin:0 auto; padding:12px 16px; }
+    .card { background:var(--card); border-radius:18px; padding:18px; box-shadow:0 4px 12px rgba(0,0,0,0.06); }
+    .home-box { max-width:500px; margin:30px auto; text-align:center; }
+    .home-btns { display:flex; flex-direction:column; gap:14px; margin-top:24px; }
+    .btn-primary { background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; padding:13px 18px; font-size:1.05rem; }
+    .btn-success { background:linear-gradient(135deg,#10b981,#059669); color:#fff; padding:13px 18px; font-size:1.05rem; }
+    .btn-warning { background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; padding:8px 12px; font-size:0.88rem; }
+    .btn-danger { background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; padding:8px 12px; font-size:0.88rem; }
+    .btn-info { background:linear-gradient(135deg,#0ea5e9,#0284c7); color:#fff; padding:8px 12px; font-size:0.88rem; }
+    .btn-purple { background:linear-gradient(135deg,#a855f7,#7e22ce); color:#fff; padding:8px 12px; font-size:0.88rem; }
+    .btn-dark { background:#334155; color:#f8fafc; padding:8px 12px; font-size:0.88rem; border:1px solid #475569; }
+    .mode-switch { display:inline-flex; background:#0f172a; padding:5px; border-radius:14px; border:2px solid #334155; gap:6px; }
+    .mode-btn { padding:9px 18px; font-size:1rem; background:transparent; color:#94a3b8; border-radius:10px; }
+    .mode-btn.active { background:var(--primary); color:#fff; }
+    .room-code-badge { display:inline-block; background:linear-gradient(135deg,#312e81,#4338ca); color:#fde047; font-size:2.5rem; font-weight:900; letter-spacing:8px; padding:8px 26px; border-radius:16px; border:3px solid #818cf8; margin:6px 0; }
+    .team-summary-bar { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 14px; background:#0f172a; border-radius:12px; border:1px solid #334155; font-size:0.92rem; font-weight:800; }
+    .team-pill { padding:4px 10px; border-radius:8px; background:#1e293b; }
+    .team-pill.over { background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; }
+    .student-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:12px; margin-top:14px; }
+    .student-card { position:relative; background:#f9fafb; border:3px solid #e5e7eb; border-radius:16px; padding:14px 10px; text-align:center; }
+    .student-card .avatar { font-size:2.3rem; display:block; margin-bottom:4px; }
+    .student-card .name { font-weight:800; font-size:1.08rem; }
+    .btn-remove { position:absolute; top:6px; right:6px; width:24px; height:24px; border-radius:50%; background:#ef4444; color:#fff; font-size:0.75rem; line-height:24px; padding:0; }
+    .team-assign-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:10px; }
+    .team-pick-btn { padding:5px 0; font-size:0.78rem; border-radius:8px; color:#fff; opacity:0.45; }
+    .team-pick-btn.selected { opacity:1; transform:scale(1.06); box-shadow:0 0 0 2px #fff; }
+    .avatar-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0 18px; }
+    .avatar-btn { font-size:2rem; padding:10px 0; background:#f9fafb; border:2px solid #e5e7eb; border-radius:14px; position:relative; }
+    .avatar-btn.selected { border-color:var(--primary); background:#eef2ff; transform:scale(1.06); }
+    .avatar-btn.taken { background:#e5e7eb; opacity:0.35; cursor:not-allowed; filter:grayscale(1); }
+    .avatar-btn.taken::after { content:"사용중"; position:absolute; bottom:2px; left:50%; transform:translateX(-50%); font-size:0.65rem; background:#374151; color:#fff; padding:1px 5px; border-radius:6px; }
+    .admin-game-layout { display:grid; grid-template-columns:1fr 350px; gap:16px; align-items:start; }
+    @media (max-width:1000px) { .admin-game-layout { grid-template-columns:1fr; } }
+    .game-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:10px 14px; background:#fff; border-radius:14px; }
+    .badge { padding:6px 12px; border-radius:999px; font-weight:900; font-size:0.92rem; }
+    .badge-round { background:#312e81; color:#c7d2fe; border:1px solid #6366f1; }
+    .badge-mission { background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; }
+    .badge-multi { background:#0f766e; color:#ccfbf1; border:2px solid #2dd4bf; font-size:0.9rem; }
+    .badge-timer { background:#0f172a; color:#38bdf8; border:2px solid #38bdf8; font-size:1.4rem; min-width:88px; text-align:center; font-variant-numeric:tabular-nums; }
+    .badge-timer.urgent { background:#7f1d1d; color:#fecaca; border-color:#ef4444; }
+    .badge-hint { background:#064e3b; color:#6ee7b7; border:2px solid #10b981; font-size:1.25rem; letter-spacing:3px; }
+    .relay-bar { display:flex; align-items:center; gap:8px; background:#0f172a; padding:6px 12px; border-radius:12px; border:1px solid #334155; font-size:0.92rem; font-weight:800; }
+    .relay-pill { padding:4px 10px; border-radius:8px; background:#1e293b; color:#94a3b8; }
+    .relay-pill.active-a { background:#f8fafc; color:#0f172a; box-shadow:0 0 10px #fff; }
+    .relay-pill.active-b { background:linear-gradient(135deg,#ec4899,#8b5cf6); color:#fff; box-shadow:0 0 10px #ec4899; }
+    .canvas-outer-admin { width:100%; max-width:960px; margin:0 auto; }
+    .canvas-outer-drawer { width:100%; max-width:720px; margin:0 auto; }
+    .canvas-wrapper { position:relative; width:100%; height:0; padding-top:75%; background:#fff; border-radius:18px; border:3px solid #e5e7eb; overflow:hidden; }
+    .main-canvas { position:absolute; top:0; left:0; width:100%; height:100%; display:block; touch-action:none; }
+    .reaction-banner { position:absolute; top:18px; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,#f97316,#ef4444); color:#fff; padding:12px 28px; border-radius:999px; font-size:1.45rem; font-weight:900; border:3px solid #fde047; z-index:20; white-space:nowrap; }
+    .round-overlay { position:absolute; top:0; left:0; right:0; bottom:0; background:rgba(11,15,25,0.88); color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:24px; z-index:30; }
+    .round-overlay h2 { font-size:2.1rem; margin-bottom:12px; color:#fde047; }
+    .round-overlay p { font-size:1.25rem; margin-bottom:20px; color:#e2e8f0; font-weight:700; white-space:pre-line; }
+    .right-sidebar { display:flex; flex-direction:column; gap:12px; }
+    .scoreboard-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+    .score-item { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:#f9fafb; border-radius:10px; border:2px solid transparent; font-size:0.95rem; }
+    .score-pts { font-weight:900; color:var(--primary); font-size:1.15rem; }
+    .billboard-card { background:#0f172a !important; border:3px solid #38bdf8 !important; padding:14px !important; min-height:290px; display:flex; flex-direction:column; }
+    .billboard-list { display:flex; flex-direction:column; gap:10px; margin-top:10px; overflow:hidden; }
+    .billboard-item { padding:11px 14px; border-radius:14px; color:#fff; font-weight:900; font-size:1.38rem; line-height:1.25; border:2px solid rgba(255,255,255,0.35); word-break:keep-all; }
+    .billboard-item .who { font-size:0.95rem; opacity:0.9; display:block; margin-bottom:2px; }
+    .student-top-bar { position:sticky; top:0; z-index:50; background:#fff; padding:10px 12px; border-radius:14px; box-shadow:0 4px 12px rgba(0,0,0,0.08); margin-bottom:10px; }
+    .stu-relay-badge { background:#fef3c7; color:#b45309; border:2px solid #f59e0b; padding:2px 10px; border-radius:999px; font-size:0.95rem; font-weight:900; }
+    .answer-form { display:flex; gap:8px; margin-top:8px; }
+    .answer-form input { flex:1; font-size:1.15rem; padding:11px; }
+    .cooldown-msg { color:var(--danger); font-weight:800; font-size:0.92rem; margin-top:6px; text-align:center; }
+    .draw-header-compact { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#eef2ff; padding:6px 14px; border-radius:12px; margin-bottom:8px; }
+    .draw-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; background:#fff; padding:7px 10px; border-radius:12px; margin-bottom:8px; }
+    .color-btn { width:28px; height:28px; border-radius:50%; border:3px solid #e5e7eb; }
+    .color-btn.active { border-color:#111827; transform:scale(1.16); box-shadow:0 0 0 2px #fff,0 0 0 4px #6366f1; }
+    .tool-btn { padding:5px 10px; background:#e5e7eb; color:#1f2937; font-size:0.82rem; }
+    .tool-btn.active { background:var(--primary); color:#fff; }
+    .mission-alert-stu { background:#fef3c7; color:#b45309; border:2px solid #f59e0b; padding:4px 10px; border-radius:8px; font-weight:800; font-size:0.85rem; }
+    .my-turn-banner { background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; text-align:center; padding:8px; border-radius:10px; font-weight:900; font-size:1.1rem; margin-bottom:8px; }
+    .word-choice-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+    .word-choice-btn { padding:26px 14px; font-size:1.5rem; background:#eef2ff; color:var(--primary); border:3px solid var(--primary); border-radius:16px; }
+    .awards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0; }
+    .award-card { border-radius:16px; padding:18px; text-align:center; }
+    .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-top:16px; }
+    .gallery-item { background:#fff; border:2px solid #e5e7eb; border-radius:14px; overflow:hidden; text-align:center; }
+    .gallery-item img { width:100%; display:block; background:#fff; border-bottom:1px solid #e5e7eb; }
+    .gallery-item .meta { padding:10px; font-size:0.92rem; }
+    .confetti { position:fixed; width:10px; height:10px; top:-10px; z-index:999; pointer-events:none; animation:fall linear forwards; }
+    @keyframes fall { to{transform:translateY(105vh) rotate(720deg); opacity:0;} }
+    .modal-backdrop { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.65); z-index:100; display:flex; justify-content:center; align-items:center; padding:16px; }
+    .modal-content { background:#fff; color:#1f2937; border-radius:16px; max-width:560px; width:100%; padding:20px; max-height:85vh; overflow-y:auto; }
+    .modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   </style>
 </head>
 <body>
 
-  <!-- 상단 바 -->
   <div class="topbar">
-    <h1>🎨 우리반 캐치마인드</h1>
+    <div class="topbar-left">
+      <h1>🎨 우리반 캐치마인드</h1>
+      <span id="topRoomCode" class="top-room-badge hidden">방 번호: 0000</span>
+    </div>
     <div class="topbar-actions">
       <span id="dbStatus" style="font-size:0.8rem; color:#a7f3d0;">● DB 연결됨</span>
       <button class="btn-sm" onclick="openDbModal()">⚙ DB 설정</button>
@@ -302,40 +157,32 @@
           <span style="font-size:0.9rem; color:#94a3b8; font-weight:700;">학생 입장 방 번호</span><br/>
           <div id="adminRoomCode" class="room-code-badge">0000</div>
         </div>
-
         <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-end;">
           <div class="mode-switch">
             <button id="btnModeTeam" class="mode-btn active" onclick="setGameMode('team')">🤝 2:2:2:2 팀전 (20초 릴레이)</button>
             <button id="btnModeSolo" class="mode-btn" onclick="setGameMode('solo')">🙋 개인전</button>
           </div>
-
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <label style="font-weight:700;">총 라운드(한바퀴):
               <input type="number" id="inputRounds" value="8" min="1" max="12" style="width:62px; text-align:center;" />
             </label>
             <label id="missionToggleLabel" class="hidden" style="font-weight:700; display:flex; align-items:center; gap:6px; background:#1e293b; color:#38bdf8; border:1px solid #0284c7; padding:7px 11px; border-radius:10px; cursor:pointer;">
               <input type="checkbox" id="chkMissions" checked style="width:17px; height:17px;" />
-              🎲 개인전 라운드 미션 (2R검정/3R지우기금지/4R선착순)
+              🎲 개인전 미션 (2R검정/3R취소금지/4R선착순)
             </label>
             <label style="font-weight:700; display:flex; align-items:center; gap:6px; background:#451a03; color:#fde047; border:1px solid #f59e0b; padding:7px 11px; border-radius:10px; cursor:pointer;">
               <input type="checkbox" id="chkDouble" checked style="width:17px; height:17px;" />
               🔥 마지막 2라운드(7~8R) 역전 찬스(2배)
             </label>
           </div>
-
           <div style="display:flex; gap:8px;">
             <button class="btn-warning" onclick="openWordModal()">📝 제시어 관리 (<span id="wordCountBadge">100</span>개)</button>
             <button class="btn-primary" onclick="startGame()">▶ 게임 시작</button>
           </div>
         </div>
       </div>
-
       <div id="teamSummaryBar" class="team-summary-bar"></div>
-
-      <h3 style="margin-top:16px;">
-        입장한 학생 (<span id="joinedCount">0</span>명)
-        <span id="teamGuideText" style="font-size:0.85rem; color:#fde047; font-weight:700;"> — 각 학생 아래 [빨/파/초/노] 버튼을 눌러 2명씩 배정하세요!</span>
-      </h3>
+      <h3 style="margin-top:16px;">입장한 학생 (<span id="joinedCount">0</span>명) <span id="teamGuideText" style="font-size:0.85rem; color:#fde047;"> — 각 학생 아래 [빨/파/초/노] 버튼으로 2명씩 배정하세요!</span></h3>
       <div id="adminStudentGrid" class="student-grid"></div>
     </div>
 
@@ -368,8 +215,7 @@
       <div class="admin-game-layout">
         <div class="canvas-outer-admin">
           <div class="canvas-wrapper">
-            <canvas id="adminCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
-            <canvas id="adminCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
+            <canvas id="adminCanvas" class="main-canvas" width="800" height="600"></canvas>
             <div id="reactionBanner" class="reaction-banner hidden">🔥 거의 다 왔어요!!</div>
             <div id="roundOverlay" class="round-overlay hidden">
               <h2 id="overlayTitle">차례 준비 중</h2>
@@ -384,7 +230,6 @@
             <h3 style="color:#fde047; font-size:1.05rem;">🏆 실시간 점수판</h3>
             <div id="adminScoreboard" class="scoreboard-list"></div>
           </div>
-
           <div class="card billboard-card">
             <h3 style="color:#38bdf8; font-size:1.1rem; display:flex; justify-content:space-between;">
               <span>💬 실시간 오답 전광판</span>
@@ -402,13 +247,10 @@
     <div id="viewResults" class="card hidden">
       <h2 style="text-align:center; font-size:2.2rem; margin-bottom:18px; color:#fde047;">🎉 게임 종료! 최종 결과</h2>
       <div id="finalRankings" class="scoreboard-list" style="max-width:520px; margin:0 auto 28px;"></div>
-
       <h3 style="text-align:center; margin-top:20px; font-size:1.35rem;">🏅 오늘의 특별상 (순위 무관)</h3>
       <div id="specialAwards" class="awards-grid"></div>
-
       <h3 style="margin-top:30px; font-size:1.35rem;">🖼️ 오늘의 명작 갤러리</h3>
       <div id="masterpieceGallery" class="gallery-grid"></div>
-
       <div style="text-align:center; margin-top:28px;">
         <button class="btn-primary" onclick="location.reload()">🔄 새 게임 하기</button>
       </div>
@@ -419,10 +261,9 @@
       <h2>🙋‍♂️ 학생 입장</h2>
       <div id="stepRoomCode">
         <p style="color:#6b7280; margin-bottom:12px;">선생님 화면의 4자리 방 번호를 입력하세요.</p>
-        <input type="tel" id="inputJoinCode" maxlength="4" placeholder="방 번호 4자리" style="width:100%; text-align:center; font-size:1.6rem; letter-spacing:6px;" onkeydown="if(event.key==='Enter' && !event.isComposing) findRoom()" />
+        <input type="tel" id="inputJoinCode" maxlength="4" placeholder="방 번호 4자리" style="width:100%; text-align:center; font-size:1.6rem; letter-spacing:6px;" onkeydown="if(event.key==='Enter'&&!event.isComposing) findRoom()" />
         <button class="btn-primary" style="width:100%; margin-top:12px;" onclick="findRoom()">다음으로</button>
       </div>
-
       <div id="stepCreateProfile" class="hidden">
         <p style="color:#6b7280; margin-bottom:10px;">이름(최대 6글자)을 쓰고 캐릭터를 고르세요!</p>
         <input type="text" id="inputStuName" maxlength="6" placeholder="내 이름 입력 (예: 김철수)" style="width:100%; text-align:center; font-size:1.25rem; font-weight:800;" />
@@ -440,10 +281,9 @@
           <span id="stuTimer" style="color:var(--danger); font-size:1.15rem;">02:00</span>
           <span id="stuMyScore" style="color:var(--primary);">0점</span>
         </div>
-
         <div id="guesserArea" class="hidden">
           <div class="answer-form">
-            <input type="text" id="inputAnswer" placeholder="정답을 입력하세요..." autocomplete="off" onkeydown="if(event.key==='Enter' && !event.isComposing) submitAnswer()" />
+            <input type="text" id="inputAnswer" placeholder="정답을 입력하세요..." autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing) submitAnswer()" />
             <button id="btnSubmitAnswer" class="btn-primary" style="padding:10px 18px;" onclick="submitAnswer()">전송</button>
           </div>
           <div id="cooldownMsg" class="cooldown-msg hidden"></div>
@@ -475,41 +315,35 @@
           <div id="drawerMissionAlert" class="mission-alert-stu hidden"></div>
         </div>
         <div class="draw-tools">
-          <button class="color-btn active" data-hex="#111827" style="background:#111827;" onclick="setColor('#111827', this)"></button>
-          <button class="color-btn" data-hex="#ef4444" style="background:#ef4444;" onclick="setColor('#ef4444', this)"></button>
-          <button class="color-btn" data-hex="#f97316" style="background:#f97316;" onclick="setColor('#f97316', this)"></button>
-          <button class="color-btn" data-hex="#eab308" style="background:#eab308;" onclick="setColor('#eab308', this)"></button>
-          <button class="color-btn" data-hex="#22c55e" style="background:#22c55e;" onclick="setColor('#22c55e', this)"></button>
-          <button class="color-btn" data-hex="#3b82f6" style="background:#3b82f6;" onclick="setColor('#3b82f6', this)"></button>
-          <button class="color-btn" data-hex="#a855f7" style="background:#a855f7;" onclick="setColor('#a855f7', this)"></button>
-          <button class="color-btn" data-hex="#92400e" style="background:#92400e;" onclick="setColor('#92400e', this)"></button>
+          <button class="color-btn active" data-hex="#111827" style="background:#111827;" onclick="setColor('#111827',this)"></button>
+          <button class="color-btn" data-hex="#ef4444" style="background:#ef4444;" onclick="setColor('#ef4444',this)"></button>
+          <button class="color-btn" data-hex="#f97316" style="background:#f97316;" onclick="setColor('#f97316',this)"></button>
+          <button class="color-btn" data-hex="#eab308" style="background:#eab308;" onclick="setColor('#eab308',this)"></button>
+          <button class="color-btn" data-hex="#22c55e" style="background:#22c55e;" onclick="setColor('#22c55e',this)"></button>
+          <button class="color-btn" data-hex="#3b82f6" style="background:#3b82f6;" onclick="setColor('#3b82f6',this)"></button>
+          <button class="color-btn" data-hex="#a855f7" style="background:#a855f7;" onclick="setColor('#a855f7',this)"></button>
+          <button class="color-btn" data-hex="#92400e" style="background:#92400e;" onclick="setColor('#92400e',this)"></button>
           <span style="width:1px; height:22px; background:#d1d5db;"></span>
-          <button class="tool-btn size-btn" onclick="setSize(3, this)">얇게</button>
-          <button class="tool-btn size-btn active" onclick="setSize(7, this)">보통</button>
-          <button class="tool-btn size-btn" onclick="setSize(14, this)">굵게</button>
-          <button class="tool-btn size-btn" onclick="setSize(28, this)">색칠</button>
-          <button class="tool-btn" id="btnEraser" onclick="setEraser(this)">지우개</button>
-          <button class="tool-btn" id="btnUndo" onclick="undoStroke()">↩ 되돌리기</button>
+          <button class="tool-btn size-btn" onclick="setSize(3,this)">얇게</button>
+          <button class="tool-btn size-btn active" onclick="setSize(7,this)">보통</button>
+          <button class="tool-btn size-btn" onclick="setSize(14,this)">굵게</button>
+          <button class="tool-btn size-btn" onclick="setSize(28,this)">색칠</button>
+          <button class="tool-btn" id="btnUndo" onclick="undoStroke()">↩ 내선취소</button>
           <button class="tool-btn" id="btnClear" style="background:#fee2e2; color:#b91c1c;" onclick="clearCanvas()">🗑 내그림지우기</button>
         </div>
         <div class="canvas-outer-drawer">
           <div class="canvas-wrapper">
-            <canvas id="drawerCanvasB" class="layer-canvas" width="800" height="600" style="z-index:1;"></canvas>
-            <canvas id="drawerCanvasA" class="layer-canvas" width="800" height="600" style="z-index:2;"></canvas>
+            <canvas id="drawerCanvas" class="main-canvas" width="800" height="600"></canvas>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 제시어 관리 모달 -->
+  <!-- 모달 -->
   <div id="wordModal" class="modal-backdrop hidden">
     <div class="modal-content">
-      <div class="modal-header">
-        <h3>📝 제시어 관리 (띄어쓰기 없음)</h3>
-        <button class="btn-danger" style="padding:4px 10px;" onclick="closeWordModal()">닫기</button>
-      </div>
-      <p style="font-size:0.85rem; color:#6b7280; margin-bottom:8px;">한 줄에 하나씩 또는 쉼표(,)로 구분해 수정하세요.</p>
+      <div class="modal-header"><h3>📝 제시어 관리 (띄어쓰기 없음)</h3><button class="btn-danger" style="padding:4px 10px;" onclick="closeWordModal()">닫기</button></div>
       <textarea id="wordTextarea" rows="12" style="width:100%;"></textarea>
       <div style="display:flex; justify-content:space-between; margin-top:12px;">
         <button class="btn-warning" onclick="resetDefaultWords()">기본 100개로 복원</button>
@@ -518,34 +352,25 @@
     </div>
   </div>
 
-  <!-- DB 설정 모달 -->
   <div id="dbModal" class="modal-backdrop hidden">
     <div class="modal-content">
-      <div class="modal-header">
-        <h3>⚙ Firebase Realtime Database 설정</h3>
-        <button class="btn-danger" style="padding:4px 10px;" onclick="closeDbModal()">닫기</button>
-      </div>
-      <p style="font-size:0.85rem; color:#6b7280; margin-bottom:8px;">Database URL을 변경하고 재연결할 수 있습니다.</p>
+      <div class="modal-header"><h3>⚙ Firebase Realtime Database 설정</h3><button class="btn-danger" style="padding:4px 10px;" onclick="closeDbModal()">닫기</button></div>
       <input type="text" id="inputDbUrl" style="width:100%;" />
-      <div style="text-align:right; margin-top:12px;">
-        <button class="btn-primary" onclick="reconnectDb()">연결 및 저장</button>
-      </div>
+      <div style="text-align:right; margin-top:12px;"><button class="btn-primary" onclick="reconnectDb()">연결 및 저장</button></div>
     </div>
   </div>
 
   <script>
     const DEFAULT_DB_URL = "https://castle-23d2c-default-rtdb.asia-southeast1.firebasedatabase.app";
     const ROOM_ROOT = "catchmind_rooms";
-    const BUBBLE_COLORS = ["#ec4899", "#8b5cf6", "#0ea5e9", "#f97316", "#10b981", "#e11d48"];
+    const BUBBLE_COLORS = ["#ec4899","#8b5cf6","#0ea5e9","#f97316","#10b981","#e11d48"];
     const AVATAR_LIST = ["🦁","🐯","🦊","🐰","🐼","🐱","🐶","🐧","🦖","🦄","🐙","🐸","🐻","🤖","👻","👽"];
-
     const TEAMS = {
-      red:    { id: "red",    name: "🔴 빨강팀", color: "#ef4444" },
-      blue:   { id: "blue",   name: "🔵 파랑팀", color: "#3b82f6" },
-      green:  { id: "green",  name: "🟢 초록팀", color: "#10b981" },
-      yellow: { id: "yellow", name: "🟡 노랑팀", color: "#eab308" }
+      red:{id:"red",name:"🔴 빨강팀",color:"#ef4444"},
+      blue:{id:"blue",name:"🔵 파랑팀",color:"#3b82f6"},
+      green:{id:"green",name:"🟢 초록팀",color:"#10b981"},
+      yellow:{id:"yellow",name:"🟡 노랑팀",color:"#eab308"}
     };
-
     const DEFAULT_WORDS = [
       "놀이공원","워터파크","영화관","수족관","식물원","미술관","캠핑장","스키장","찜질방","미용실",
       "편의점","분식집","세차장","주유소","지하철","해수욕장","회전목마","바이킹","불꽃놀이","무지개다리",
@@ -561,446 +386,372 @@
       "크리스마스트리","팔레트","지구본","태극기","모래시계"
     ];
 
-    let db = null, role = null, roomCode = null, roomRef = null;
-    let myStudentId = null, myStudentName = null, selectedAvatar = null;
-    let prevStuStateKey = "", lastSeenTurnKey = "", wasMyActiveDraw = false, drawerCanvasInitialized = false;
+    let db=null, serverOffset=0, role=null, roomCode=null, roomRef=null;
+    let myStudentId=null, myStudentName=null, selectedAvatar=null;
+    let stuState=null, stuPlayers={}, stuTeamScores={};
+    let adminState=null, adminPlayers={}, adminTeamScores={};
 
-    let gameMode = "team";
-    let wordPool = [], usedWords = new Set();
-    let totalRounds = 8, enableMissions = true, enableDouble = true;
-    let currentRound = 1, currentTurnIdx = -1, turnOrder = [], currentTurnKey = "";
-    let adminTimerInterval = null, choiceTimerInterval = null;
-    let isChoosingPhase = false, isTurnActive = false;
-    let roundStartTime = 0, currentMission = "normal";
-    let roundWinners = [], gallery = [];
-    let stats = { fastestGuess: null, fastestDraw: null, wrongCounts: {} };
-    let isMuted = false, currentRoomData = null;
-    let latestStrokesA = null, latestStrokesB = null, latestCurrentA = null, latestCurrentB = null;
+    let gameMode="team", wordPool=[], usedWords=new Set();
+    let totalRounds=8, enableMissions=true, enableDouble=true;
+    let currentRound=1, currentTurnIdx=-1, turnOrder=[], currentTurnKey="";
+    let isChoosingPhase=false, isTurnActive=false, hintShown=false, lastRelaySeg=0, lastTickSec=-1;
+    let roundStartTime=0, currentMission="normal", roundWinners=[], gallery=[];
+    let stats={fastestGuess:null,fastestDraw:null,wrongCounts:{}}, isMuted=false;
 
-    let isDrawing = false, isEraser = false;
-    let currentColor = "#111827", savedBrushSize = 7, currentSize = 7;
-    let currentPoints = [], lastSendTime = 0, myActiveLayer = "A";
+    // 캔버스 증분 & 배치(1회) 렌더링 상태
+    let adminStrokesMap={}, stuStrokesMap={}, stuStrokeSubOn=false;
+    let adminRedrawPending=false, stuRedrawPending=false;
+    let isDrawing=false, currentColor="#111827", currentSize=7;
+    let currentPoints=[], curStrokeId="", lastChunkTime=0, myActiveSlot="A";
+    let prevStuKey="", lastSeenTurnKey="", wasMyDraw=false, stuCanvasReady=false;
 
-    // ================= Firebase 초기화 =================
+    const serverNow = () => Date.now() + serverOffset;
+
     function initFirebase(url) {
       try {
-        if (firebase.apps.length > 0) firebase.apps.forEach(app => app.delete());
+        if (firebase.apps.length > 0) firebase.apps.forEach(a => a.delete());
         firebase.initializeApp({ databaseURL: url });
         db = firebase.database();
         localStorage.setItem("cm_db_url", url);
+        db.ref(".info/serverTimeOffset").on("value", s => { serverOffset = s.val() || 0; });
         document.getElementById("dbStatus").textContent = "● DB 연결됨";
         document.getElementById("dbStatus").style.color = "#a7f3d0";
       } catch (e) {
         document.getElementById("dbStatus").textContent = "● DB 연결 실패";
         document.getElementById("dbStatus").style.color = "#fca5a5";
-        alert("DB 연결에 실패했습니다. URL을 확인해주세요.");
       }
     }
     initFirebase(localStorage.getItem("cm_db_url") || DEFAULT_DB_URL);
 
-    function openDbModal() {
-      document.getElementById("inputDbUrl").value = localStorage.getItem("cm_db_url") || DEFAULT_DB_URL;
-      document.getElementById("dbModal").classList.remove("hidden");
-    }
+    function showTopRoomCode(c) { const e=document.getElementById("topRoomCode"); e.textContent=`방 번호: ${c}`; e.classList.remove("hidden"); }
+    function openDbModal() { document.getElementById("inputDbUrl").value=localStorage.getItem("cm_db_url")||DEFAULT_DB_URL; document.getElementById("dbModal").classList.remove("hidden"); }
     function closeDbModal() { document.getElementById("dbModal").classList.add("hidden"); }
-    function reconnectDb() {
-      const url = document.getElementById("inputDbUrl").value.trim();
-      if (!url) return;
-      initFirebase(url);
-      closeDbModal();
-    }
+    function reconnectDb() { const u=document.getElementById("inputDbUrl").value.trim(); if(u){initFirebase(u); closeDbModal();} }
 
-    // ================= 경량 효과음 & 폭죽 =================
+    // 효과음 & 폭죽
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
-    function playTone(freq, duration, type = "sine", delay = 0) {
-      if (isMuted || role !== "admin") return;
+    function playTone(f,d,t="sine",dl=0) {
+      if (isMuted || role!=="admin") return;
       if (!audioCtx) audioCtx = new AudioCtx();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(audioCtx.currentTime + delay);
-      osc.stop(audioCtx.currentTime + delay + duration);
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime+dl);
+      g.gain.setValueAtTime(0.15, audioCtx.currentTime+dl);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dl+d);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+dl); o.stop(audioCtx.currentTime+dl+d);
     }
-    function sfxCorrect() { playTone(523.25, 0.14, "triangle", 0); playTone(659.25, 0.14, "triangle", 0.1); playTone(783.99, 0.18, "triangle", 0.2); playTone(1046.5, 0.35, "triangle", 0.3); }
-    function sfxTick() { playTone(880, 0.05, "square", 0); }
-    function sfxSwitch() { playTone(659.25, 0.1, "sine", 0); playTone(987.77, 0.22, "sine", 0.1); }
-    function sfxTimeout() { playTone(300, 0.2, "sawtooth", 0); playTone(220, 0.4, "sawtooth", 0.2); }
-    function sfxReaction() { playTone(587.33, 0.1, "sine", 0); playTone(880, 0.2, "sine", 0.1); }
-    function toggleMute() {
-      isMuted = !isMuted;
-      document.getElementById("btnMute").textContent = isMuted ? "🔇 음소거됨" : "🔊 효과음 켜짐";
-    }
-
+    const sfxCorrect = () => { playTone(523.25,0.14,"triangle",0); playTone(659.25,0.14,"triangle",0.1); playTone(783.99,0.18,"triangle",0.2); playTone(1046.5,0.35,"triangle",0.3); };
+    const sfxTick = () => playTone(880,0.05,"square",0);
+    const sfxSwitch = () => { playTone(659.25,0.1,"sine",0); playTone(987.77,0.22,"sine",0.1); };
+    const sfxTimeout = () => { playTone(300,0.2,"sawtooth",0); playTone(220,0.4,"sawtooth",0.2); };
+    const sfxReaction = () => { playTone(587.33,0.1,"sine",0); playTone(880,0.2,"sine",0.1); };
+    function toggleMute() { isMuted=!isMuted; document.getElementById("btnMute").textContent=isMuted?"🔇 음소거됨":"🔊 효과음 켜짐"; }
     function launchConfetti() {
-      const colors = ["#fde047", "#38bdf8", "#f472b6", "#34d399", "#fb923c", "#a78bfa"];
-      for (let i = 0; i < 45; i++) {
-        const c = document.createElement("div");
-        c.className = "confetti";
-        c.style.left = Math.random() * 100 + "vw";
-        c.style.background = colors[Math.floor(Math.random() * colors.length)];
-        c.style.animationDuration = (1.5 + Math.random() * 1.5) + "s";
-        c.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
-        document.body.appendChild(c);
-        setTimeout(() => c.remove(), 3200);
-      }
+      const cols=["#fde047","#38bdf8","#f472b6","#34d399","#fb923c","#a78bfa"];
+      for(let i=0;i<40;i++){ const c=document.createElement("div"); c.className="confetti"; c.style.left=Math.random()*100+"vw"; c.style.background=cols[i%cols.length]; c.style.animationDuration=(1.5+Math.random()*1.4)+"s"; document.body.appendChild(c); setTimeout(()=>c.remove(),3000); }
     }
 
-    // ================= 제시어 관리 =================
+    // 제시어 관리
     function loadWords() {
-      const saved = localStorage.getItem("cm_words_v4");
-      if (saved) {
-        try { wordPool = JSON.parse(saved); } catch { wordPool = [...DEFAULT_WORDS]; }
-      } else {
-        wordPool = [...DEFAULT_WORDS];
-      }
+      try { wordPool = JSON.parse(localStorage.getItem("cm_words_v4")) || [...DEFAULT_WORDS]; } catch { wordPool=[...DEFAULT_WORDS]; }
       document.getElementById("wordCountBadge").textContent = wordPool.length;
     }
     loadWords();
-
-    function openWordModal() {
-      document.getElementById("wordTextarea").value = wordPool.join("\n");
-      document.getElementById("wordModal").classList.remove("hidden");
-    }
+    function openWordModal() { document.getElementById("wordTextarea").value=wordPool.join("\n"); document.getElementById("wordModal").classList.remove("hidden"); }
     function closeWordModal() { document.getElementById("wordModal").classList.add("hidden"); }
-    function resetDefaultWords() {
-      wordPool = [...DEFAULT_WORDS];
-      document.getElementById("wordTextarea").value = wordPool.join("\n");
-    }
+    function resetDefaultWords() { wordPool=[...DEFAULT_WORDS]; document.getElementById("wordTextarea").value=wordPool.join("\n"); }
     function saveWords() {
-      const raw = document.getElementById("wordTextarea").value;
-      const list = raw.split(/[\n,]+/).map(w => w.replace(/\s+/g, "").trim()).filter(Boolean);
-      const unique = [...new Set(list)];
-      if (unique.length < 4) return alert("최소 4개 이상의 단어가 필요합니다.");
-      wordPool = unique;
-      localStorage.setItem("cm_words_v4", JSON.stringify(wordPool));
-      document.getElementById("wordCountBadge").textContent = wordPool.length;
-      closeWordModal();
+      const list = document.getElementById("wordTextarea").value.split(/[\n,]+/).map(w=>w.replace(/\s+/g,"").trim()).filter(Boolean);
+      const uniq = [...new Set(list)];
+      if (uniq.length<4) return alert("최소 4개 이상 필요합니다.");
+      wordPool=uniq; localStorage.setItem("cm_words_v4",JSON.stringify(wordPool));
+      document.getElementById("wordCountBadge").textContent=wordPool.length; closeWordModal();
     }
-
     function pickTwoWords() {
-      let available = wordPool.filter(w => !usedWords.has(w));
-      if (available.length < 2) {
-        usedWords.clear();
-        available = [...wordPool];
-      }
-      available.sort(() => Math.random() - 0.5);
-      return [available[0], available[1]];
+      let av = wordPool.filter(w=>!usedWords.has(w));
+      if (av.length<2) { usedWords.clear(); av=[...wordPool]; }
+      av.sort(()=>Math.random()-0.5); return [av[0],av[1]];
     }
-
-    function getChosung(char) {
-      const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
-      const code = char.charCodeAt(0) - 44032;
-      if (code < 0 || code > 11171) return char;
-      return CHO[Math.floor(code / 588)];
+    function getChosung(ch) {
+      const C=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+      const code=ch.charCodeAt(0)-44032; return (code<0||code>11171)?ch:C[Math.floor(code/588)];
     }
-
     function getMissionForRound(r) {
       if (enableDouble && r > totalRounds - 2) return "double";
-      if (gameMode === "solo" && enableMissions) {
-        if (r === 2) return "black_only";
-        if (r === 3) return "no_erase";
-        if (r === 4) return "multi_winner";
-      }
+      if (gameMode==="solo" && enableMissions) { if(r===2)return "black_only"; if(r===3)return "no_erase"; if(r===4)return "multi_winner"; }
       return "normal";
     }
+    const MISSION_LABELS = { normal:"", black_only:"🖤 2R: 검정 펜 전용!", no_erase:"🚫 3R: 취소·지우기 금지!", multi_winner:"⚡ 4R: 선착순 50/30/10점!", double:"🔥 역전 찬스! 점수 2배!" };
 
-    const MISSION_LABELS = {
-      normal: "",
-      black_only: "🖤 2R 미션: 검정 펜 전용!",
-      no_erase: "🚫 3R 미션: 지우개·되돌리기 금지!",
-      multi_winner: "⚡ 4R 미션: 선착순 1·2·3등 (50/30/10점)!",
-      double: "🔥 역전 찬스! 점수 2배!"
-    };
+    // 공용 타임스탬프 기반 20초 릴레이 계산
+    function computeRelayInfo(st) {
+      if (!st || st.status!=="playing" || !st.roundEndTime) return { remSec:120, relayLeft:20, slot:"A", activeId:st?.drawerAId, seg:0 };
+      const remMs = Math.max(0, st.roundEndTime - serverNow());
+      const remSec = Math.ceil(remMs / 1000);
+      if (remMs <= 0) return { remSec:0, relayLeft:0, slot:null, activeId:null, seg:6 };
+      if (st.mode!=="team" || !st.drawerBId) return { remSec, relayLeft:20, slot:"A", activeId:st.drawerAId, seg:0 };
+      const elapsed = Math.max(0, Math.min(119.9, (120000 - remMs) / 1000));
+      const seg = Math.floor(elapsed / 20);
+      const slot = (seg % 2 === 0) ? "A" : "B";
+      const relayLeft = Math.max(1, Math.ceil(20 - (elapsed % 20)));
+      return { remSec, relayLeft, slot, activeId:(slot==="A"?st.drawerAId:st.drawerBId), seg };
+    }
 
-    function stopAllAdminTimers() {
-      if (adminTimerInterval) { clearInterval(adminTimerInterval); adminTimerInterval = null; }
-      if (choiceTimerInterval) { clearInterval(choiceTimerInterval); choiceTimerInterval = null; }
-      if (roomRef) roomRef.child("selectedWord").off();
+    // 공용 선 렌더링 + 배치 재렌더링 (다중 삭제 시 1회만 그림)
+    function drawStrokeObj(ctx, canvas, s) {
+      if (!s || !s.points || s.points.length<1) return;
+      ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
+      ctx.lineWidth = s.size; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (s.points.length===1) {
+        ctx.beginPath(); ctx.arc(s.points[0][0]*canvas.width, s.points[0][1]*canvas.height, s.size/2, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.moveTo(s.points[0][0]*canvas.width, s.points[0][1]*canvas.height);
+        for (let i=1;i<s.points.length;i++) ctx.lineTo(s.points[i][0]*canvas.width, s.points[i][1]*canvas.height);
+        ctx.stroke();
+      }
+    }
+    function redrawAllStrokes(canvasId, strokesMap) {
+      const c = document.getElementById(canvasId); if (!c) return;
+      const ctx = c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height);
+      Object.keys(strokesMap).sort().forEach(k => drawStrokeObj(ctx, c, strokesMap[k]));
+    }
+    function scheduleAdminRedraw() {
+      if (adminRedrawPending) return;
+      adminRedrawPending = true;
+      requestAnimationFrame(() => { adminRedrawPending = false; redrawAllStrokes("adminCanvas", adminStrokesMap); });
+    }
+    function scheduleStuRedraw() {
+      if (stuRedrawPending) return;
+      stuRedrawPending = true;
+      requestAnimationFrame(() => { stuRedrawPending = false; redrawAllStrokes("drawerCanvas", stuStrokesMap); });
     }
 
     // ================= 관리자 로직 =================
-    function setGameMode(mode) {
-      gameMode = mode;
-      document.getElementById("btnModeTeam").classList.toggle("active", mode === "team");
-      document.getElementById("btnModeSolo").classList.toggle("active", mode === "solo");
-      document.getElementById("teamGuideText").classList.toggle("hidden", mode !== "team");
-      document.getElementById("teamSummaryBar").classList.toggle("hidden", mode !== "team");
-      document.getElementById("missionToggleLabel").classList.toggle("hidden", mode === "team");
-      if (roomRef) roomRef.child("mode").set(mode);
-      if (currentRoomData) renderAdminLobbyPlayers(currentRoomData.players || {});
+    function setGameMode(m) {
+      gameMode = m;
+      document.getElementById("btnModeTeam").classList.toggle("active", m==="team");
+      document.getElementById("btnModeSolo").classList.toggle("active", m==="solo");
+      document.getElementById("teamGuideText").classList.toggle("hidden", m!=="team");
+      document.getElementById("teamSummaryBar").classList.toggle("hidden", m!=="team");
+      document.getElementById("missionToggleLabel").classList.toggle("hidden", m==="team");
+      if (roomRef) roomRef.child("state/mode").set(m);
+      renderAdminLobbyPlayers();
     }
 
     function enterAdminLobby() {
       role = "admin";
       document.body.classList.add("admin-dark");
-      roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      roomCode = String(Math.floor(1000 + Math.random()*9000));
       roomRef = db.ref(`${ROOM_ROOT}/${roomCode}`);
+      showTopRoomCode(roomCode);
       document.getElementById("btnMute").classList.remove("hidden");
       document.getElementById("viewHome").classList.add("hidden");
       document.getElementById("viewAdminLobby").classList.remove("hidden");
       document.getElementById("adminRoomCode").textContent = roomCode;
 
       roomRef.set({
-        status: "lobby", mode: "team", round: 0, totalRounds: 8,
-        teamScores: { red: 0, blue: 0, green: 0, yellow: 0 },
-        createdAt: Date.now()
+        state:{ status:"lobby", mode:"team", round:0, totalRounds:8 },
+        teamScores:{ red:0, blue:0, green:0, yellow:0 },
+        createdAt:Date.now()
       });
 
-      roomRef.on("value", snap => {
-        const data = snap.val();
-        if (!data) return;
-        currentRoomData = data;
-        renderAdminLobbyPlayers(data.players || {});
-        if (["playing", "choosing", "round_end"].includes(data.status)) {
-          renderAdminScoreboard(data);
-        }
+      roomRef.child("state").on("value", s => { adminState=s.val()||{}; if(["playing","choosing","round_end"].includes(adminState.status)) renderAdminScoreboard(); });
+      roomRef.child("players").on("value", s => { adminPlayers=s.val()||{}; renderAdminLobbyPlayers(); if(adminState && ["playing","choosing","round_end"].includes(adminState.status)) renderAdminScoreboard(); });
+      roomRef.child("teamScores").on("value", s => { adminTeamScores=s.val()||{}; if(adminState && ["playing","choosing","round_end"].includes(adminState.status)) renderAdminScoreboard(); });
+      roomRef.child("guesses").on("child_added", s => { const g=s.val(); if(g && isTurnActive && g.turnKey===currentTurnKey) handleAdminGuess(g); });
+
+      const sRef = roomRef.child("strokes");
+      sRef.on("child_added", snap => {
+        const s = snap.val();
+        if (!s || s.turnKey !== currentTurnKey) return;
+        adminStrokesMap[snap.key] = s;
+        const c = document.getElementById("adminCanvas");
+        drawStrokeObj(c.getContext("2d"), c, s);
+      });
+      sRef.on("child_removed", snap => {
+        if (!adminStrokesMap[snap.key]) return;
+        delete adminStrokesMap[snap.key];
+        scheduleAdminRedraw();
       });
 
-      roomRef.child("guesses").on("child_added", snap => {
-        const g = snap.val();
-        if (!g || !isTurnActive || g.turnKey !== currentTurnKey) return;
-        handleAdminGuess(g);
-      });
-
-      roomRef.child("strokesA").on("value", s => { latestStrokesA = s.val(); redrawAdminCanvas("A"); });
-      roomRef.child("strokesB").on("value", s => { latestStrokesB = s.val(); redrawAdminCanvas("B"); });
-      roomRef.child("currentStrokeA").on("value", s => { latestCurrentA = s.val(); redrawAdminCanvas("A"); });
-      roomRef.child("currentStrokeB").on("value", s => { latestCurrentB = s.val(); redrawAdminCanvas("B"); });
+      setInterval(adminTickLoop, 200);
     }
 
-    function renderAdminLobbyPlayers(players) {
-      const list = Object.values(players || {});
-      document.getElementById("joinedCount").textContent = list.length;
-
-      if (gameMode === "team") {
-        const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
-        list.forEach(p => { if (p.team && counts[p.team] !== undefined) counts[p.team]++; });
-        document.getElementById("teamSummaryBar").innerHTML = Object.keys(TEAMS).map(tid => {
-          const c = counts[tid];
-          const over = c > 2;
-          return `<span class="team-pill ${over ? 'over' : ''}">${TEAMS[tid].name}: ${c}명 ${over ? '⚠️(2명 초과!)' : ''}</span>`;
-        }).join("");
-      }
-
-      const grid = document.getElementById("adminStudentGrid");
-      if (list.length === 0) {
-        grid.innerHTML = `<p style="color:#94a3b8; grid-column:1/-1; padding:20px 0;">아직 입장한 학생이 없습니다. 방 번호 [ ${roomCode} ]를 알려주세요!</p>`;
+    function adminTickLoop() {
+      if (role!=="admin" || !adminState) return;
+      if (isChoosingPhase && adminState.choiceEndTime) {
+        const rem = Math.ceil((adminState.choiceEndTime - serverNow()) / 1000);
+        if (rem <= 0 && adminState.wordChoices) {
+          beginDrawingPhase(adminState.wordChoices[Math.floor(Math.random()*2)]);
+        }
         return;
       }
+      if (!isTurnActive || adminState.status!=="playing") return;
+
+      const info = computeRelayInfo(adminState);
+      const timerEl = document.getElementById("lblTimer");
+      timerEl.textContent = `${String(Math.floor(info.remSec/60)).padStart(2,"0")}:${String(info.remSec%60).padStart(2,"0")}`;
+
+      if (info.remSec <= 30 && !hintShown && adminState.selectedWord) {
+        hintShown = true;
+        const w = adminState.selectedWord;
+        const hEl = document.getElementById("lblHint");
+        hEl.textContent = `💡 힌트: ${getChosung(w[0])} ${"○ ".repeat(w.length-1).trim()} (${w.length}글자)`;
+        hEl.classList.remove("hidden");
+        sfxReaction();
+      }
+
+      if (info.remSec !== lastTickSec) {
+        lastTickSec = info.remSec;
+        if (info.remSec <= 10 && info.remSec > 0) { timerEl.classList.add("urgent"); sfxTick(); }
+        else if (gameMode==="team" && adminState.drawerBId && info.relayLeft <= 3 && info.remSec > 10) { sfxTick(); }
+      }
+
+      if (gameMode==="team" && adminState.drawerBId && info.remSec > 0) {
+        document.getElementById("relayCountdown").textContent = `${info.relayLeft}초`;
+        if (info.seg !== lastRelaySeg) {
+          lastRelaySeg = info.seg;
+          const nextP = adminPlayers[info.activeId];
+          sfxSwitch();
+          sendReaction(`🔄 바통 터치! 이제 ${nextP?nextP.name:""} 차례!`);
+          document.getElementById("relaySlotA").className = `relay-pill ${info.slot==="A"?"active-a":""}`;
+          document.getElementById("relaySlotB").className = `relay-pill ${info.slot==="B"?"active-b":""}`;
+        }
+      }
+
+      if (info.remSec <= 0) handleTurnTimeout();
+    }
+
+    function renderAdminLobbyPlayers() {
+      const list = Object.values(adminPlayers||{});
+      document.getElementById("joinedCount").textContent = list.length;
+      if (gameMode==="team") {
+        const cnt={red:0,blue:0,green:0,yellow:0};
+        list.forEach(p=>{if(p.team&&cnt[p.team]!==undefined)cnt[p.team]++;});
+        document.getElementById("teamSummaryBar").innerHTML = Object.keys(TEAMS).map(t=>`<span class="team-pill ${cnt[t]>2?'over':''}">${TEAMS[t].name}: ${cnt[t]}명 ${cnt[t]>2?'⚠️(2명 초과!)':''}</span>`).join("");
+      }
+      const grid = document.getElementById("adminStudentGrid");
+      if (!list.length) { grid.innerHTML=`<p style="color:#94a3b8; grid-column:1/-1; padding:20px 0;">아직 입장한 학생이 없습니다. 방 번호 [ ${roomCode} ]를 알려주세요!</p>`; return; }
       grid.innerHTML = "";
       list.forEach(p => {
-        const tInfo = p.team ? TEAMS[p.team] : null;
-        const div = document.createElement("div");
-        div.className = "student-card";
-        if (gameMode === "team" && tInfo) div.style.borderColor = tInfo.color;
-        div.innerHTML = `
-          <button class="btn-remove" title="강퇴" onclick="kickPlayer('${p.id}')">✕</button>
-          <span class="avatar">${p.avatar}</span>
-          <div class="name">${p.name}</div>
-          ${gameMode === "team" ? `
-            <div class="team-assign-btns">
-              <button class="team-pick-btn ${p.team==='red'?'selected':''}" style="background:#ef4444;" onclick="assignTeam('${p.id}','red')">빨강</button>
-              <button class="team-pick-btn ${p.team==='blue'?'selected':''}" style="background:#3b82f6;" onclick="assignTeam('${p.id}','blue')">파랑</button>
-              <button class="team-pick-btn ${p.team==='green'?'selected':''}" style="background:#10b981;" onclick="assignTeam('${p.id}','green')">초록</button>
-              <button class="team-pick-btn ${p.team==='yellow'?'selected':''}" style="background:#eab308;" onclick="assignTeam('${p.id}','yellow')">노랑</button>
-            </div>
-          ` : `<div style="font-size:0.8rem; color:#6ee7b7; margin-top:4px;">✅ 입장 완료</div>`}
-        `;
+        const div=document.createElement("div"); div.className="student-card";
+        if (gameMode==="team" && p.team && TEAMS[p.team]) div.style.borderColor=TEAMS[p.team].color;
+        div.innerHTML = `<button class="btn-remove" onclick="kickPlayer('${p.id}')">✕</button><span class="avatar">${p.avatar}</span><div class="name">${p.name}</div>${gameMode==="team"?`<div class="team-assign-btns"><button class="team-pick-btn ${p.team==='red'?'selected':''}" style="background:#ef4444;" onclick="assignTeam('${p.id}','red')">빨강</button><button class="team-pick-btn ${p.team==='blue'?'selected':''}" style="background:#3b82f6;" onclick="assignTeam('${p.id}','blue')">파랑</button><button class="team-pick-btn ${p.team==='green'?'selected':''}" style="background:#10b981;" onclick="assignTeam('${p.id}','green')">초록</button><button class="team-pick-btn ${p.team==='yellow'?'selected':''}" style="background:#eab308;" onclick="assignTeam('${p.id}','yellow')">노랑</button></div>`:`<div style="font-size:0.8rem;color:#6ee7b7;margin-top:4px;">✅ 입장 완료</div>`}`;
         grid.appendChild(div);
       });
     }
-
-    function assignTeam(pid, teamId) { roomRef.child(`players/${pid}/team`).set(teamId); }
-    function kickPlayer(id) {
-      if (confirm("이 학생을 방에서 내보낼까요?")) roomRef.child(`players/${id}`).remove();
-    }
+    const assignTeam = (pid,t) => roomRef.child(`players/${pid}/team`).set(t);
+    const kickPlayer = (id) => { if(confirm("내보낼까요?")) roomRef.child(`players/${id}`).remove(); };
 
     function getActiveTeams() {
-      const players = Object.values((currentRoomData && currentRoomData.players) || {});
-      const map = {};
-      players.forEach(p => {
-        if (p.team && TEAMS[p.team]) {
-          if (!map[p.team]) map[p.team] = [];
-          map[p.team].push(p);
-        }
+      const map={};
+      Object.values(adminPlayers||{}).sort((a,b)=>a.id.localeCompare(b.id)).forEach(p=>{
+        if(p.team&&TEAMS[p.team]){ if(!map[p.team])map[p.team]=[]; map[p.team].push(p); }
       });
       return map;
     }
 
     function startGame() {
-      const players = Object.values((currentRoomData && currentRoomData.players) || {});
-      if (players.length < 2) return alert("최소 2명 이상의 학생이 입장해야 합니다.");
-
-      if (gameMode === "team") {
-        const unassigned = players.filter(p => !p.team);
-        if (unassigned.length > 0) return alert(`팀이 배정되지 않은 학생이 있습니다: ${unassigned.map(p=>p.name).join(", ")}`);
-        const activeTeams = getActiveTeams();
-        const teamKeys = Object.keys(activeTeams);
-        if (teamKeys.length < 2) return alert("최소 2개 팀 이상으로 배정해야 팀전을 시작할 수 있습니다.");
-
-        const overTeams = teamKeys.filter(tid => activeTeams[tid].length > 2);
-        if (overTeams.length > 0) {
-          return alert(`한 팀에 2명을 초과한 팀이 있습니다 (${overTeams.map(tid => TEAMS[tid].name).join(", ")}).\n2명 이하로 맞춰주세요!`);
-        }
+      const players = Object.values(adminPlayers||{});
+      if (players.length<2) return alert("최소 2명 이상 입장해야 합니다.");
+      if (gameMode==="team") {
+        const un = players.filter(p=>!p.team);
+        if (un.length) return alert(`팀 미배정 학생: ${un.map(p=>p.name).join(", ")}`);
+        const at = getActiveTeams(), keys = Object.keys(at);
+        if (keys.length<2) return alert("최소 2개 팀 이상 배정해주세요.");
+        const over = keys.filter(t=>at[t].length>2);
+        if (over.length) return alert(`2명 초과 팀이 있습니다: ${over.map(t=>TEAMS[t].name).join(", ")}`);
       }
-
-      totalRounds = Math.max(1, parseInt(document.getElementById("inputRounds").value) || 8);
+      totalRounds = Math.max(1, parseInt(document.getElementById("inputRounds").value)||8);
       enableMissions = document.getElementById("chkMissions").checked;
       enableDouble = document.getElementById("chkDouble").checked;
-
-      currentRound = 1;
-      currentTurnIdx = -1;
-      turnOrder = shuffleTurnUnits();
-      gallery = [];
-      stats = { fastestGuess: null, fastestDraw: null, wrongCounts: {} };
-
+      currentRound=1; currentTurnIdx=-1; turnOrder=shuffleTurnUnits();
+      gallery=[]; stats={fastestGuess:null,fastestDraw:null,wrongCounts:{}};
       document.getElementById("viewAdminLobby").classList.add("hidden");
       document.getElementById("viewAdminGame").classList.remove("hidden");
-      document.getElementById("penaltyBadge").textContent = gameMode === "team" ? "오답 -2점" : "오답 10초 쿨타임";
-
-      roomRef.update({ totalRounds, mode: gameMode, teamScores: { red: 0, blue: 0, green: 0, yellow: 0 } });
+      document.getElementById("penaltyBadge").textContent = gameMode==="team"?"오답 -2점":"오답 10초 쿨타임";
+      roomRef.child("teamScores").set({red:0,blue:0,green:0,yellow:0});
       proceedNextTurn();
     }
 
     function shuffleTurnUnits() {
-      let arr = gameMode === "team"
-        ? Object.keys(getActiveTeams())
-        : Object.keys((currentRoomData && currentRoomData.players) || {});
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
+      let arr = gameMode==="team" ? Object.keys(getActiveTeams()) : Object.keys(adminPlayers||{});
+      for (let i=arr.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
       return arr;
     }
 
     function proceedNextTurn() {
-      stopAllAdminTimers();
-      isTurnActive = false;
-      isChoosingPhase = false;
-      roundWinners = [];
-      latestStrokesA = null; latestStrokesB = null;
-      latestCurrentA = null; latestCurrentB = null;
-      redrawAdminCanvas("A"); redrawAdminCanvas("B");
+      roomRef.child("state/selectedWord").off();
+      isTurnActive=false; isChoosingPhase=false; hintShown=false; lastRelaySeg=0; lastTickSec=-1; roundWinners=[];
+      adminStrokesMap={}; redrawAllStrokes("adminCanvas", adminStrokesMap);
 
       currentTurnIdx++;
       if (currentTurnIdx >= turnOrder.length) {
         currentRound++;
-        if (currentRound > totalRounds) {
-          finishGame();
-          return;
-        }
-        turnOrder = shuffleTurnUnits();
-        currentTurnIdx = 0;
+        if (currentRound > totalRounds) { finishGame(); return; }
+        turnOrder = shuffleTurnUnits(); currentTurnIdx = 0;
       }
 
-      const playersMap = (currentRoomData && currentRoomData.players) || {};
-      let drawerA = null, drawerB = null, drawingTeamId = null;
-
-      if (gameMode === "team") {
+      let drawerA=null, drawerB=null, drawingTeamId=null;
+      if (gameMode==="team") {
         drawingTeamId = turnOrder[currentTurnIdx];
-        const members = Object.values(playersMap).filter(p => p.team === drawingTeamId);
-        if (members.length === 0) { proceedNextTurn(); return; }
-        if (members.length >= 2 && currentRound % 2 === 0) {
-          drawerA = members[1];
-          drawerB = members[0];
-        } else {
-          drawerA = members[0];
-          drawerB = members[1] || null;
-        }
+        const members = getActiveTeams()[drawingTeamId] || [];
+        if (!members.length) { proceedNextTurn(); return; }
+        if (members.length>=2 && currentRound%2===0) { drawerA=members[1]; drawerB=members[0]; }
+        else { drawerA=members[0]; drawerB=members[1]||null; }
       } else {
         const pid = turnOrder[currentTurnIdx];
-        if (!playersMap[pid]) { proceedNextTurn(); return; }
-        drawerA = playersMap[pid];
+        if (!adminPlayers[pid]) { proceedNextTurn(); return; }
+        drawerA = adminPlayers[pid];
       }
 
       const choices = pickTwoWords();
       currentMission = getMissionForRound(currentRound);
       currentTurnKey = `r${currentRound}_t${currentTurnIdx}_${Date.now()}`;
 
-      document.getElementById("lblRound").textContent =
-        `${currentRound} / ${totalRounds} 라운드 (${currentTurnIdx + 1}/${turnOrder.length}번째)`;
+      document.getElementById("lblRound").textContent = `${currentRound} / ${totalRounds} 라운드 (${currentTurnIdx+1}/${turnOrder.length}번째)`;
+      const mB=document.getElementById("lblMission");
+      if(currentMission!=="normal"){mB.textContent=MISSION_LABELS[currentMission]; mB.classList.remove("hidden");} else mB.classList.add("hidden");
+      const mulB=document.getElementById("lblMultiWinners");
+      if(currentMission==="multi_winner"){mulB.textContent="선착순: 없음"; mulB.classList.remove("hidden");} else mulB.classList.add("hidden");
 
-      const mBadge = document.getElementById("lblMission");
-      if (currentMission !== "normal") {
-        mBadge.textContent = MISSION_LABELS[currentMission];
-        mBadge.classList.remove("hidden");
+      const rBar=document.getElementById("relayBar");
+      if (gameMode==="team" && drawerB) {
+        rBar.classList.remove("hidden");
+        document.getElementById("relaySlotA").textContent=`🖤 ${drawerA.name}`;
+        document.getElementById("relaySlotB").textContent=`🌈 ${drawerB.name}`;
+        document.getElementById("relaySlotA").className="relay-pill active-a";
+        document.getElementById("relaySlotB").className="relay-pill";
+        document.getElementById("relayCountdown").textContent="20초";
+        document.getElementById("lblDrawer").textContent=TEAMS[drawingTeamId].name;
       } else {
-        mBadge.classList.add("hidden");
-      }
-
-      const multiBadge = document.getElementById("lblMultiWinners");
-      if (currentMission === "multi_winner") {
-        multiBadge.textContent = "선착순: 없음";
-        multiBadge.classList.remove("hidden");
-      } else {
-        multiBadge.classList.add("hidden");
-      }
-
-      const relayBar = document.getElementById("relayBar");
-      if (gameMode === "team" && drawerB) {
-        relayBar.classList.remove("hidden");
-        document.getElementById("relaySlotA").textContent = `🖤 ${drawerA.name}`;
-        document.getElementById("relaySlotB").textContent = `🌈 ${drawerB.name}`;
-        document.getElementById("relaySlotA").className = "relay-pill active-a";
-        document.getElementById("relaySlotB").className = "relay-pill";
-        document.getElementById("relayCountdown").textContent = "20초";
-        document.getElementById("lblDrawer").textContent = `${TEAMS[drawingTeamId].name}`;
-      } else {
-        relayBar.classList.add("hidden");
-        document.getElementById("lblDrawer").textContent = `🖍️ 출제: ${drawerA.avatar} ${drawerA.name}`;
+        rBar.classList.add("hidden");
+        document.getElementById("lblDrawer").textContent=`🖍️ 출제: ${drawerA.avatar} ${drawerA.name}`;
       }
 
       document.getElementById("lblHint").classList.add("hidden");
-      const timerEl = document.getElementById("lblTimer");
-      timerEl.textContent = "02:00";
-      timerEl.classList.remove("urgent");
-      document.getElementById("wrongBillboard").innerHTML =
-        `<p style="color:#64748b; text-align:center; margin-top:40px; font-size:1.05rem;">친구들이 입력한 오답이<br/>여기에 크게 뜹니다!</p>`;
+      const tEl=document.getElementById("lblTimer"); tEl.textContent="02:00"; tEl.classList.remove("urgent");
+      document.getElementById("wrongBillboard").innerHTML=`<p style="color:#64748b;text-align:center;margin-top:40px;font-size:1.05rem;">친구들이 입력한 오답이<br/>여기에 크게 뜹니다!</p>`;
       document.getElementById("btnNextTurnOverlay").classList.add("hidden");
 
-      const missionNotice = currentMission !== "normal" ? `\n${MISSION_LABELS[currentMission]}` : "";
-      const titleTxt = gameMode === "team"
-        ? `${TEAMS[drawingTeamId].name} 차례! (${drawerA.name} ➔ ${drawerB ? drawerB.name : '혼자'})`
-        : `${drawerA.avatar} ${drawerA.name} 차례!`;
-      showRoundOverlay(titleTxt, `${drawerA.name} 친구가 제시어를 고르고 있습니다... (10초)${missionNotice}`);
+      const mNotice = currentMission!=="normal" ? `\n${MISSION_LABELS[currentMission]}` : "";
+      const titleTxt = gameMode==="team" ? `${TEAMS[drawingTeamId].name} 차례! (${drawerA.name} ➔ ${drawerB?drawerB.name:'혼자'})` : `${drawerA.avatar} ${drawerA.name} 차례!`;
+      showRoundOverlay(titleTxt, `${drawerA.name} 친구가 제시어를 고르고 있습니다... (10초)${mNotice}`);
 
       isChoosingPhase = true;
       roomRef.update({
-        status: "choosing",
-        round: currentRound,
-        turnKey: currentTurnKey,
-        drawingTeamId: drawingTeamId,
-        drawerAId: drawerA.id,
-        drawerBId: drawerB ? drawerB.id : null,
-        activeDrawerId: drawerA.id,
-        activeSlot: "A",
-        mission: currentMission,
-        wordChoices: choices,
-        selectedWord: null,
-        timeLeft: 120,
-        relayLeft: 20,
-        choiceTimeLeft: 10,
-        strokesA: null, strokesB: null,
-        currentStrokeA: null, currentStrokeB: null,
-        guesses: null, winner: null, multiWinners: null
+        strokes:null, guesses:null,
+        state:{
+          status:"choosing", mode:gameMode, round:currentRound, totalRounds, turnKey:currentTurnKey,
+          drawingTeamId, drawerAId:drawerA.id, drawerBId:drawerB?drawerB.id:null,
+          mission:currentMission, wordChoices:choices, selectedWord:null,
+          choiceEndTime: serverNow() + 10000, roundEndTime:null, winner:null, multiWinners:null
+        }
       });
 
-      let cTime = 10;
-      choiceTimerInterval = setInterval(() => {
-        if (!isChoosingPhase) { stopAllAdminTimers(); return; }
-        cTime--;
-        roomRef.child("choiceTimeLeft").set(cTime);
-        if (cTime <= 0) beginDrawingPhase(choices[Math.floor(Math.random() * 2)]);
-      }, 1000);
-
-      roomRef.child("selectedWord").on("value", snap => {
-        const w = snap.val();
+      roomRef.child("state/selectedWord").on("value", s => {
+        const w = s.val();
         if (w && isChoosingPhase) beginDrawingPhase(w);
       });
     }
@@ -1008,826 +759,463 @@
     function beginDrawingPhase(word) {
       if (!isChoosingPhase) return;
       isChoosingPhase = false;
-      stopAllAdminTimers();
-
+      roomRef.child("state/selectedWord").off();
       usedWords.add(word);
       hideRoundOverlay();
-      roundStartTime = Date.now();
-      isTurnActive = true;
-
-      roomRef.update({ status: "playing", selectedWord: word, timeLeft: 120, relayLeft: 20 });
-
-      let t = 120;
-      const timerEl = document.getElementById("lblTimer");
-      adminTimerInterval = setInterval(() => {
-        if (!isTurnActive) { stopAllAdminTimers(); return; }
-        t--;
-        const relayLeft = t % 20 === 0 ? 20 : (t % 20);
-        const updates = { timeLeft: t, relayLeft };
-
-        if (gameMode === "team" && currentRoomData.drawerBId && t > 0) {
-          document.getElementById("relayCountdown").textContent = `${relayLeft}초`;
-          if (relayLeft <= 3 && t > 10) sfxTick();
-          if (t % 20 === 0 && t < 120) {
-            const seg = Math.floor((120 - t) / 20);
-            const nextSlot = seg % 2 === 0 ? "A" : "B";
-            const nextId = nextSlot === "A" ? currentRoomData.drawerAId : currentRoomData.drawerBId;
-            updates.activeSlot = nextSlot;
-            updates.activeDrawerId = nextId;
-            const nextPlayer = currentRoomData.players[nextId];
-            sfxSwitch();
-            sendReaction(`🔄 바통 터치! 이제 ${nextPlayer.name} 차례!`);
-            document.getElementById("relaySlotA").className = `relay-pill ${nextSlot==='A'?'active-a':''}`;
-            document.getElementById("relaySlotB").className = `relay-pill ${nextSlot==='B'?'active-b':''}`;
-          }
-        }
-
-        roomRef.update(updates);
-        timerEl.textContent = `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-
-        if (t === 30) {
-          const hintStr = getChosung(word[0]) + " " + "○ ".repeat(word.length - 1).trim();
-          const hintEl = document.getElementById("lblHint");
-          hintEl.textContent = `💡 힌트: ${hintStr} (${word.length}글자)`;
-          hintEl.classList.remove("hidden");
-          sfxReaction();
-        }
-        if (t <= 10 && t > 0) {
-          timerEl.classList.add("urgent");
-          sfxTick();
-        }
-        if (t <= 0) handleTurnTimeout();
-      }, 1000);
+      roundStartTime = serverNow();
+      isTurnActive = true; hintShown = false; lastRelaySeg = 0; lastTickSec = -1;
+      roomRef.child("state").update({ status:"playing", selectedWord:word, roundEndTime: serverNow() + 120000 });
     }
 
     function handleAdminGuess(g) {
       if (!isTurnActive) return;
-      const word = currentRoomData.selectedWord;
-      if (!word) return;
-      const players = currentRoomData.players || {};
-      const guesser = players[g.playerId];
-      if (!guesser) return;
-
-      const isTeam = gameMode === "team";
+      const word = adminState.selectedWord; if (!word) return;
+      const guesser = adminPlayers[g.playerId]; if (!guesser) return;
+      const isTeam = gameMode==="team";
       if (isTeam && (!guesser.team || !TEAMS[guesser.team])) return;
 
-      const cleanGuess = g.text.replace(/\s+/g, "");
-      const cleanWord = word.replace(/\s+/g, "");
-      const winnerKey = isTeam ? guesser.team : guesser.id;
-      const winnerLabel = isTeam ? `${TEAMS[guesser.team].name}(${guesser.name})` : `${guesser.avatar} ${guesser.name}`;
-      const drawerLabel = isTeam ? TEAMS[currentRoomData.drawingTeamId].name : `${players[currentRoomData.drawerAId].avatar} ${players[currentRoomData.drawerAId].name}`;
+      const cleanG = g.text.replace(/\s+/g,""), cleanW = word.replace(/\s+/g,"");
+      const wKey = isTeam ? guesser.team : guesser.id;
+      const wLabel = isTeam ? `${TEAMS[guesser.team].name}(${guesser.name})` : `${guesser.avatar} ${guesser.name}`;
+      const dLabel = isTeam ? TEAMS[adminState.drawingTeamId].name : `${adminPlayers[adminState.drawerAId].avatar} ${adminPlayers[adminState.drawerAId].name}`;
 
-      if (cleanGuess === cleanWord) {
-        const elapsed = ((Date.now() - roundStartTime) / 1000).toFixed(1);
-
-        if (currentMission === "multi_winner") {
-          if (roundWinners.some(w => w.key === winnerKey)) return;
-          const rank = roundWinners.length + 1;
-          const pts = rank === 1 ? 50 : (rank === 2 ? 30 : 10);
-          roundWinners.push({ key: winnerKey, name: winnerLabel, rank, pts });
-
-          sfxCorrect();
-          launchConfetti();
-          addScore(winnerKey, pts);
-          roomRef.child(`multiWinners/${winnerKey}`).set(rank);
-
-          if (rank === 1) {
-            addScore(isTeam ? currentRoomData.drawingTeamId : currentRoomData.drawerAId, 20);
-            updateSpeedStats(`${guesser.avatar} ${guesser.name}`, drawerLabel, elapsed, word);
-          }
-
-          document.getElementById("lblMultiWinners").textContent =
-            roundWinners.map(w => `${w.rank}등 ${w.name}`).join(" | ");
-
-          const totalGuessingUnits = Object.keys(players).filter(pid => pid !== currentRoomData.drawerAId).length;
-          const targetWinners = Math.min(3, totalGuessingUnits);
-
-          if (roundWinners.length >= targetWinners) {
-            isTurnActive = false;
-            stopAllAdminTimers();
-            const summary = roundWinners.map(w => `${w.rank}등 ${w.name}(+${w.pts})`).join(" / ");
-            saveToGallery(drawerLabel, word, summary);
-            roomRef.update({ status: "round_end", winner: summary });
-            showRoundOverlay(`⚡ 선착순 마감!`, `정답은 [ ${word} ] 입니다!\n${summary}\n(출제 ${drawerLabel} +20점)`);
+      if (cleanG === cleanW) {
+        const elapsed = ((serverNow() - roundStartTime)/1000).toFixed(1);
+        if (currentMission==="multi_winner") {
+          if (roundWinners.some(w=>w.key===wKey)) return;
+          const rank=roundWinners.length+1, pts=rank===1?50:(rank===2?30:10);
+          roundWinners.push({key:wKey,name:wLabel,rank,pts});
+          sfxCorrect(); launchConfetti(); addScore(wKey,pts);
+          roomRef.child(`state/multiWinners/${wKey}`).set(rank);
+          if (rank===1) { addScore(adminState.drawerAId,20); updateSpeedStats(`${guesser.avatar} ${guesser.name}`,dLabel,elapsed,word); }
+          document.getElementById("lblMultiWinners").textContent = roundWinners.map(w=>`${w.rank}등 ${w.name}`).join(" | ");
+          const target = Math.min(3, Object.keys(adminPlayers).filter(p=>p!==adminState.drawerAId).length);
+          if (roundWinners.length>=target) {
+            isTurnActive=false;
+            const sum = roundWinners.map(w=>`${w.rank}등 ${w.name}(+${w.pts})`).join(" / ");
+            saveToGallery(dLabel,word,sum); roomRef.child("state").update({status:"round_end",winner:sum});
+            showRoundOverlay("⚡ 선착순 마감!", `정답: [ ${word} ]\n${sum}\n(출제 ${dLabel} +20점)`);
             document.getElementById("btnNextTurnOverlay").classList.remove("hidden");
           }
           return;
         }
-
-        isTurnActive = false;
-        stopAllAdminTimers();
-        sfxCorrect();
-        launchConfetti();
-
-        const isDouble = currentMission === "double";
-        const guesserPts = isDouble ? 40 : 20;
-        const drawerPts = isDouble ? 20 : 10;
-
-        addScore(winnerKey, guesserPts);
-        addScore(isTeam ? currentRoomData.drawingTeamId : currentRoomData.drawerAId, drawerPts);
-        updateSpeedStats(`${guesser.avatar} ${guesser.name}`, drawerLabel, elapsed, word);
-
-        saveToGallery(drawerLabel, word, `${winnerLabel} 정답!`);
-        roomRef.update({ status: "round_end", winner: winnerLabel });
-
-        showRoundOverlay(
-          `🎉 ${winnerLabel} 정답! (+${guesserPts}점)`,
-          `정답은 [ ${word} ] 입니다! (출제 ${drawerLabel} +${drawerPts}점)`
-        );
+        isTurnActive=false; sfxCorrect(); launchConfetti();
+        const isD = currentMission==="double", gPts=isD?40:20, dPts=isD?20:10;
+        addScore(wKey,gPts); addScore(isTeam?adminState.drawingTeamId:adminState.drawerAId, dPts);
+        updateSpeedStats(`${guesser.avatar} ${guesser.name}`,dLabel,elapsed,word);
+        saveToGallery(dLabel,word,`${wLabel} 정답!`);
+        roomRef.child("state").update({status:"round_end",winner:wLabel});
+        showRoundOverlay(`🎉 ${wLabel} 정답! (+${gPts}점)`, `정답은 [ ${word} ] 입니다! (출제 ${dLabel} +${dPts}점)`);
         document.getElementById("btnNextTurnOverlay").classList.remove("hidden");
       } else {
-        stats.wrongCounts[g.playerId] = (stats.wrongCounts[g.playerId] || 0) + 1;
+        stats.wrongCounts[g.playerId] = (stats.wrongCounts[g.playerId]||0)+1;
         if (isTeam && guesser.team) addScore(guesser.team, -2);
-
-        const board = document.getElementById("wrongBillboard");
-        if (board.querySelector("p")) board.innerHTML = "";
-        const item = document.createElement("div");
-        item.className = "billboard-item";
-        item.style.background = isTeam && guesser.team ? TEAMS[guesser.team].color : BUBBLE_COLORS[Math.floor(Math.random() * BUBBLE_COLORS.length)];
-        item.innerHTML = `<span class="who">${g.playerName} ${isTeam ? '(-2점)' : ''}</span>${g.text}`;
-        board.prepend(item);
-        while (board.children.length > 5) board.lastChild.remove();
+        const board=document.getElementById("wrongBillboard");
+        if (board.querySelector("p")) board.innerHTML="";
+        const item=document.createElement("div"); item.className="billboard-item";
+        item.style.background = isTeam&&guesser.team ? TEAMS[guesser.team].color : BUBBLE_COLORS[Math.floor(Math.random()*BUBBLE_COLORS.length)];
+        item.innerHTML = `<span class="who">${g.playerName} ${isTeam?'(-2점)':''}</span>${g.text}`;
+        board.prepend(item); while(board.children.length>5) board.lastChild.remove();
       }
     }
 
     function addScore(key, delta) {
-      const refPath = gameMode === "team" ? `teamScores/${key}` : `players/${key}/score`;
-      roomRef.child(refPath).transaction(cur => Math.max(0, (cur || 0) + delta));
+      const p = gameMode==="team" ? `teamScores/${key}` : `players/${key}/score`;
+      roomRef.child(p).transaction(c => Math.max(0, (c||0)+delta));
     }
-
-    function updateSpeedStats(guesserName, drawerLabel, elapsed, word) {
-      if (!stats.fastestGuess || parseFloat(elapsed) < stats.fastestGuess.time) {
-        stats.fastestGuess = { name: guesserName, time: parseFloat(elapsed) };
-      }
-      if (!stats.fastestDraw || parseFloat(elapsed) < stats.fastestDraw.time) {
-        stats.fastestDraw = { name: drawerLabel, time: parseFloat(elapsed), word };
-      }
+    function updateSpeedStats(gName, dLabel, elapsed, word) {
+      if (!stats.fastestGuess || parseFloat(elapsed)<stats.fastestGuess.time) stats.fastestGuess={name:gName,time:parseFloat(elapsed)};
+      if (!stats.fastestDraw || parseFloat(elapsed)<stats.fastestDraw.time) stats.fastestDraw={name:dLabel,time:parseFloat(elapsed),word};
     }
-
     function handleTurnTimeout() {
       if (!isTurnActive) return;
-      isTurnActive = false;
-      stopAllAdminTimers();
-      sfxTimeout();
-
-      const isTeam = gameMode === "team";
-      const drawerKey = isTeam ? currentRoomData.drawingTeamId : currentRoomData.drawerAId;
-      const drawerLabel = isTeam ? TEAMS[drawerKey].name : `${currentRoomData.players[drawerKey].avatar} ${currentRoomData.players[drawerKey].name}`;
-      const word = currentRoomData.selectedWord;
-
-      if (currentMission === "multi_winner" && roundWinners.length > 0) {
-        const summary = roundWinners.map(w => `${w.rank}등 ${w.name}(+${w.pts})`).join(" / ");
-        saveToGallery(drawerLabel, word, summary);
-        roomRef.update({ status: "round_end", winner: summary });
-        showRoundOverlay(`⏰ 시간 종료!`, `정답은 [ ${word} ] 입니다!\n${summary}`);
+      isTurnActive=false; sfxTimeout();
+      const isTeam=gameMode==="team", dKey=isTeam?adminState.drawingTeamId:adminState.drawerAId;
+      const dLabel=isTeam?TEAMS[dKey].name:`${adminPlayers[dKey].avatar} ${adminPlayers[dKey].name}`, word=adminState.selectedWord;
+      if (currentMission==="multi_winner" && roundWinners.length) {
+        const sum=roundWinners.map(w=>`${w.rank}등 ${w.name}(+${w.pts})`).join(" / ");
+        saveToGallery(dLabel,word,sum); roomRef.child("state").update({status:"round_end",winner:sum});
+        showRoundOverlay("⏰ 시간 종료!", `정답: [ ${word} ]\n${sum}`);
       } else {
-        addScore(drawerKey, -5);
-        saveToGallery(drawerLabel, word, "시간 초과");
-        roomRef.update({ status: "round_end", winner: null });
-        showRoundOverlay(`⏰ 시간 초과!`, `정답은 [ ${word} ] 였습니다. (출제 ${drawerLabel} -5점)`);
+        addScore(dKey,-5); saveToGallery(dLabel,word,"시간 초과");
+        roomRef.child("state").update({status:"round_end",winner:null});
+        showRoundOverlay("⏰ 시간 초과!", `정답은 [ ${word} ] 였습니다. (출제 ${dLabel} -5점)`);
       }
       document.getElementById("btnNextTurnOverlay").classList.remove("hidden");
     }
-
-    function skipTurn() {
-      if (confirm("현재 차례를 넘기고 다음 차례로 넘어갈까요?")) proceedNextTurn();
-    }
-    function confirmFinishEarly() {
-      if (confirm("지금 게임을 종료하고 최종 순위와 명작 갤러리를 볼까요?")) finishGame();
-    }
-
-    let reactionTimeout = null;
-    function sendReaction(text) {
-      sfxReaction();
-      const banner = document.getElementById("reactionBanner");
-      banner.textContent = text;
-      banner.classList.remove("hidden");
-      clearTimeout(reactionTimeout);
-      reactionTimeout = setTimeout(() => banner.classList.add("hidden"), 2500);
-    }
-
-    function saveToGallery(drawerLabel, word, resultText) {
-      const temp = document.createElement("canvas");
-      temp.width = 400; temp.height = 300;
-      const tctx = temp.getContext("2d");
-      tctx.fillStyle = "#ffffff";
-      tctx.fillRect(0, 0, 400, 300);
-      tctx.drawImage(document.getElementById("adminCanvasB"), 0, 0, 400, 300);
-      tctx.drawImage(document.getElementById("adminCanvasA"), 0, 0, 400, 300);
-      gallery.push({
-        label: `${currentRound}R`, drawerName: drawerLabel,
-        word, resultText, imgData: temp.toDataURL("image/jpeg", 0.72)
-      });
+    const skipTurn = () => { if(confirm("다음 차례로 넘어갈까요?")) proceedNextTurn(); };
+    const confirmFinishEarly = () => { if(confirm("지금 게임을 종료하고 결과를 볼까요?")) finishGame(); };
+    let reactTimer=null;
+    function sendReaction(txt) { sfxReaction(); const b=document.getElementById("reactionBanner"); b.textContent=txt; b.classList.remove("hidden"); clearTimeout(reactTimer); reactTimer=setTimeout(()=>b.classList.add("hidden"),2400); }
+    function saveToGallery(dLabel, word, res) {
+      const t=document.createElement("canvas"); t.width=400; t.height=300;
+      const ctx=t.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,400,300);
+      ctx.drawImage(document.getElementById("adminCanvas"),0,0,400,300);
+      gallery.push({label:`${currentRound}R`,drawerName:dLabel,word,resultText:res,imgData:t.toDataURL("image/jpeg",0.72)});
     }
 
     function finishGame() {
-      stopAllAdminTimers();
-      isTurnActive = false; isChoosingPhase = false;
-      roomRef.update({ status: "finished" });
-      launchConfetti();
+      isTurnActive=false; isChoosingPhase=false; roomRef.child("state/selectedWord").off();
+      roomRef.child("state").update({status:"finished"}); launchConfetti();
       document.getElementById("viewAdminGame").classList.add("hidden");
       document.getElementById("viewResults").classList.remove("hidden");
-
-      const medals = ["🥇", "🥈", "🥉"];
-      if (gameMode === "team") {
-        const activeTeams = getActiveTeams();
-        const ranked = Object.keys(activeTeams).map(tid => ({
-          tid, name: TEAMS[tid].name, color: TEAMS[tid].color,
-          members: activeTeams[tid].map(m => m.name).join(", "),
-          score: (currentRoomData.teamScores && currentRoomData.teamScores[tid]) || 0
-        })).sort((a, b) => b.score - a.score);
-
-        document.getElementById("finalRankings").innerHTML = ranked.map((t, i) => `
-          <div class="score-item" style="border-color:${t.color}; ${i===0?'background:#451a03;':''}">
-            <span style="font-size:1.15rem; font-weight:800;">${medals[i]||(i+1)+'위'} ${t.name} <small style="color:#cbd5e1;">(${t.members})</small></span>
-            <span class="score-pts">${t.score}점</span>
-          </div>
-        `).join("");
+      const m=["🥇","🥈","🥉"];
+      if (gameMode==="team") {
+        const at=getActiveTeams();
+        const rk=Object.keys(at).map(t=>({t,name:TEAMS[t].name,color:TEAMS[t].color,mem:at[t].map(x=>x.name).join(", "),score:adminTeamScores[t]||0})).sort((a,b)=>b.score-a.score);
+        document.getElementById("finalRankings").innerHTML=rk.map((x,i)=>`<div class="score-item" style="border-color:${x.color};${i===0?'background:#451a03;':''}"><span style="font-size:1.15rem;font-weight:800;">${m[i]||(i+1)+'위'} ${x.name} <small style="color:#cbd5e1;">(${x.mem})</small></span><span class="score-pts">${x.score}점</span></div>`).join("");
       } else {
-        const players = Object.values(currentRoomData.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
-        document.getElementById("finalRankings").innerHTML = players.map((p, i) => `
-          <div class="score-item" style="${i === 0 ? 'background:#451a03; border-color:#fbbf24;' : ''}">
-            <span style="font-size:1.2rem; font-weight:800;">${medals[i] || (i + 1) + '위'} ${p.avatar} ${p.name}</span>
-            <span class="score-pts">${p.score || 0}점</span>
-          </div>
-        `).join("");
+        const pl=Object.values(adminPlayers).sort((a,b)=>(b.score||0)-(a.score||0));
+        document.getElementById("finalRankings").innerHTML=pl.map((p,i)=>`<div class="score-item" style="${i===0?'background:#451a03;border-color:#fbbf24;':''}"><span style="font-size:1.2rem;font-weight:800;">${m[i]||(i+1)+'위'} ${p.avatar} ${p.name}</span><span class="score-pts">${p.score||0}점</span></div>`).join("");
       }
-
-      let topChallenger = null;
-      Object.entries(stats.wrongCounts).forEach(([pid, cnt]) => {
-        if (!topChallenger || cnt > topChallenger.cnt) {
-          const p = currentRoomData.players[pid];
-          if (p) topChallenger = { name: `${p.avatar} ${p.name}`, cnt };
-        }
-      });
-
-      document.getElementById("specialAwards").innerHTML = `
-        <div class="award-card">
-          <div style="font-size:2.2rem;">⚡</div>
-          <h4>스피드왕</h4>
-          <p style="font-weight:900; font-size:1.25rem; margin:6px 0; color:#fde047;">${stats.fastestGuess ? stats.fastestGuess.name : "-"}</p>
-          <span style="font-size:0.85rem; color:#cbd5e1;">${stats.fastestGuess ? `${stats.fastestGuess.time}초 만에 정답!` : "기록 없음"}</span>
-        </div>
-        <div class="award-card">
-          <div style="font-size:2.2rem;">🎨</div>
-          <h4>${gameMode === "team" ? "환상의 콤비상" : "최고의 화가"}</h4>
-          <p style="font-weight:900; font-size:1.25rem; margin:6px 0; color:#fde047;">${stats.fastestDraw ? stats.fastestDraw.name : "-"}</p>
-          <span style="font-size:0.85rem; color:#cbd5e1;">${stats.fastestDraw ? `[${stats.fastestDraw.word}] ${stats.fastestDraw.time}초 만에 전달!` : "기록 없음"}</span>
-        </div>
-        <div class="award-card">
-          <div style="font-size:2.2rem;">🔥</div>
-          <h4>열정 도전왕</h4>
-          <p style="font-weight:900; font-size:1.25rem; margin:6px 0; color:#fde047;">${topChallenger ? topChallenger.name : "-"}</p>
-          <span style="font-size:0.85rem; color:#cbd5e1;">${topChallenger ? `총 ${topChallenger.cnt}번 도전!` : "기록 없음"}</span>
-        </div>
-      `;
-
-      document.getElementById("masterpieceGallery").innerHTML = gallery.map(g => `
-        <div class="gallery-item">
-          <img src="${g.imgData}" alt="${g.word}" />
-          <div class="meta">
-            <strong style="color:#fde047;">[${g.label}] ${g.word}</strong><br/>
-            <span style="color:#cbd5e1;">출제: ${g.drawerName}</span><br/>
-            <span style="color:#38bdf8; font-size:0.82rem;">${g.resultText}</span>
-          </div>
-        </div>
-      `).join("");
+      let topC=null; Object.entries(stats.wrongCounts).forEach(([pid,c])=>{ if(!topC||c>topC.cnt){const p=adminPlayers[pid]; if(p)topC={name:`${p.avatar} ${p.name}`,cnt:c};} });
+      document.getElementById("specialAwards").innerHTML=`
+        <div class="award-card"><div style="font-size:2.2rem;">⚡</div><h4>스피드왕</h4><p style="font-weight:900;font-size:1.25rem;margin:6px 0;color:#fde047;">${stats.fastestGuess?stats.fastestGuess.name:"-"}</p><span style="font-size:0.85rem;color:#cbd5e1;">${stats.fastestGuess?`${stats.fastestGuess.time}초 만에 정답!`:"기록 없음"}</span></div>
+        <div class="award-card"><div style="font-size:2.2rem;">🎨</div><h4>${gameMode==="team"?"환상의 콤비상":"최고의 화가"}</h4><p style="font-weight:900;font-size:1.25rem;margin:6px 0;color:#fde047;">${stats.fastestDraw?stats.fastestDraw.name:"-"}</p><span style="font-size:0.85rem;color:#cbd5e1;">${stats.fastestDraw?`[${stats.fastestDraw.word}] ${stats.fastestDraw.time}초 만에 전달!`:"기록 없음"}</span></div>
+        <div class="award-card"><div style="font-size:2.2rem;">🔥</div><h4>열정 도전왕</h4><p style="font-weight:900;font-size:1.25rem;margin:6px 0;color:#fde047;">${topC?topC.name:"-"}</p><span style="font-size:0.85rem;color:#cbd5e1;">${topC?`총 ${topC.cnt}번 도전!`:"기록 없음"}</span></div>`;
+      document.getElementById("masterpieceGallery").innerHTML=gallery.map(g=>`<div class="gallery-item"><img src="${g.imgData}"/><div class="meta"><strong style="color:#fde047;">[${g.label}] ${g.word}</strong><br/><span style="color:#cbd5e1;">출제: ${g.drawerName}</span><br/><span style="color:#38bdf8;font-size:0.82rem;">${g.resultText}</span></div></div>`).join("");
     }
 
-    function renderAdminScoreboard(data) {
-      const medals = ["🥇", "🥈", "🥉"];
-      if (data.mode === "team") {
-        const activeTeams = getActiveTeams();
-        const ranked = Object.keys(activeTeams).map(tid => ({
-          tid, name: TEAMS[tid].name, color: TEAMS[tid].color,
-          members: activeTeams[tid].map(m => m.name).join(","),
-          score: (data.teamScores && data.teamScores[tid]) || 0
-        })).sort((a, b) => b.score - a.score);
-
-        document.getElementById("adminScoreboard").innerHTML = ranked.map((t, i) => `
-          <div class="score-item ${t.tid === data.drawingTeamId ? 'is-drawer' : ''}" style="border-left:6px solid ${t.color};">
-            <span>${medals[i]||""} <strong>${t.name}</strong> <small style="color:#94a3b8;">(${t.members})</small></span>
-            <span class="score-pts">${t.score}점</span>
-          </div>
-        `).join("");
+    function renderAdminScoreboard() {
+      const m=["🥇","🥈","🥉"];
+      if (gameMode==="team") {
+        const at=getActiveTeams();
+        const rk=Object.keys(at).map(t=>({t,name:TEAMS[t].name,color:TEAMS[t].color,mem:at[t].map(x=>x.name).join(","),score:adminTeamScores[t]||0})).sort((a,b)=>b.score-a.score);
+        document.getElementById("adminScoreboard").innerHTML=rk.map((x,i)=>`<div class="score-item ${x.t===adminState.drawingTeamId?'is-drawer':''}" style="border-left:6px solid ${x.color};"><span>${m[i]||""} <strong>${x.name}</strong> <small style="color:#94a3b8;">(${x.mem})</small></span><span class="score-pts">${x.score}점</span></div>`).join("");
       } else {
-        const list = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
-        document.getElementById("adminScoreboard").innerHTML = list.map((p, i) => `
-          <div class="score-item ${p.id === data.drawerAId ? 'is-drawer' : ''}">
-            <span>${medals[i]||""} ${p.avatar} <strong>${p.name}</strong> ${p.id === data.drawerAId ? '🖍️' : ''}</span>
-            <span class="score-pts">${p.score || 0}점</span>
-          </div>
-        `).join("");
+        const pl=Object.values(adminPlayers).sort((a,b)=>(b.score||0)-(a.score||0));
+        document.getElementById("adminScoreboard").innerHTML=pl.map((p,i)=>`<div class="score-item ${p.id===adminState.drawerAId?'is-drawer':''}"><span>${m[i]||""} ${p.avatar} <strong>${p.name}</strong> ${p.id===adminState.drawerAId?'🖍️':''}</span><span class="score-pts">${p.score||0}점</span></div>`).join("");
       }
     }
+    function showRoundOverlay(t,d){document.getElementById("overlayTitle").textContent=t;document.getElementById("overlayDesc").textContent=d;document.getElementById("roundOverlay").classList.remove("hidden");}
+    function hideRoundOverlay(){document.getElementById("roundOverlay").classList.add("hidden");}
 
-    function showRoundOverlay(title, desc) {
-      document.getElementById("overlayTitle").textContent = title;
-      document.getElementById("overlayDesc").textContent = desc;
-      document.getElementById("roundOverlay").classList.remove("hidden");
-    }
-    function hideRoundOverlay() { document.getElementById("roundOverlay").classList.add("hidden"); }
-
-    function renderStrokeOnCtx(ctx, canvas, s) {
-      if (!s || !s.points || s.points.length < 1) return;
-      ctx.save();
-      if (s.color === "ERASER") {
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.strokeStyle = "rgba(0,0,0,1)";
-        ctx.fillStyle = "rgba(0,0,0,1)";
-      } else {
-        ctx.globalCompositeOperation = "source-over";
-        ctx.strokeStyle = s.color;
-        ctx.fillStyle = s.color;
-      }
-      ctx.lineWidth = s.size;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      if (s.points.length === 1) {
-        ctx.beginPath();
-        ctx.arc(s.points[0][0] * canvas.width, s.points[0][1] * canvas.height, s.size / 2, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(s.points[0][0] * canvas.width, s.points[0][1] * canvas.height);
-        for (let i = 1; i < s.points.length; i++) {
-          ctx.lineTo(s.points[i][0] * canvas.width, s.points[i][1] * canvas.height);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function redrawAdminCanvas(layer) {
-      const canvas = document.getElementById(layer === "A" ? "adminCanvasA" : "adminCanvasB");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const strokes = layer === "A" ? latestStrokesA : latestStrokesB;
-      const cur = layer === "A" ? latestCurrentA : latestCurrentB;
-      if (strokes) Object.values(strokes).forEach(s => renderStrokeOnCtx(ctx, canvas, s));
-      if (cur) renderStrokeOnCtx(ctx, canvas, cur);
-    }
-
-    // ================= 학생 입장 & 재접속 로직 =================
-    function showStudentJoin() {
-      role = "student";
-      document.getElementById("viewHome").classList.add("hidden");
-      document.getElementById("viewStudentJoin").classList.remove("hidden");
-    }
-
+    // ================= 학생 로직 =================
+    function showStudentJoin() { role="student"; document.getElementById("viewHome").classList.add("hidden"); document.getElementById("viewStudentJoin").classList.remove("hidden"); }
     function findRoom() {
-      const code = document.getElementById("inputJoinCode").value.trim();
-      if (code.length !== 4) return alert("4자리 방 번호를 입력하세요.");
-      roomCode = code;
-      roomRef = db.ref(`${ROOM_ROOT}/${roomCode}`);
-
+      const code=document.getElementById("inputJoinCode").value.trim();
+      if (code.length!==4) return alert("4자리 방 번호를 입력하세요.");
+      roomCode=code; roomRef=db.ref(`${ROOM_ROOT}/${roomCode}`);
       roomRef.once("value", snap => {
-        const data = snap.val();
-        if (!data) return alert("존재하지 않는 방 번호입니다.");
-
-        const savedSessionRaw = localStorage.getItem(`cm_session_${roomCode}`);
-        if (savedSessionRaw) {
-          try {
-            const saved = JSON.parse(savedSessionRaw);
-            if (data.players && data.players[saved.id]) {
-              enterStudentGameScreen(data.players[saved.id]);
-              return;
-            } else {
-              localStorage.removeItem(`cm_session_${roomCode}`);
-            }
-          } catch {}
+        const data=snap.val(); if (!data) return alert("존재하지 않는 방 번호입니다.");
+        const savedRaw = localStorage.getItem(`cm_session_${roomCode}`);
+        if (savedRaw) {
+          try { const sv=JSON.parse(savedRaw); if(data.players && data.players[sv.id]){ enterStudentGame(data.players[sv.id]); return; } } catch {}
+          localStorage.removeItem(`cm_session_${roomCode}`);
         }
-
         document.getElementById("stepRoomCode").classList.add("hidden");
         document.getElementById("stepCreateProfile").classList.remove("hidden");
-
-        roomRef.child("players").on("value", pSnap => renderAvatarPicker(pSnap.val() || {}));
+        roomRef.child("players").on("value", s => renderAvatarPicker(s.val()||{}));
       });
     }
-
-    function renderAvatarPicker(players) {
-      const takenAvatars = new Set(Object.values(players).map(p => p.avatar));
-      const grid = document.getElementById("avatarGrid");
-      grid.innerHTML = "";
+    function renderAvatarPicker(pl) {
+      const taken = new Set(Object.values(pl).map(p=>p.avatar));
+      const g = document.getElementById("avatarGrid"); g.innerHTML="";
       AVATAR_LIST.forEach(av => {
-        const isTaken = takenAvatars.has(av);
-        if (isTaken && selectedAvatar === av) selectedAvatar = null;
-        const btn = document.createElement("button");
-        btn.className = `avatar-btn ${isTaken ? "taken" : (selectedAvatar === av ? "selected" : "")}`;
-        btn.textContent = av;
-        btn.disabled = isTaken;
-        btn.onclick = () => { selectedAvatar = av; renderAvatarPicker(players); };
-        grid.appendChild(btn);
+        const isT=taken.has(av); if(isT&&selectedAvatar===av) selectedAvatar=null;
+        const b=document.createElement("button"); b.className=`avatar-btn ${isT?'taken':(selectedAvatar===av?'selected':'')}`;
+        b.textContent=av; b.disabled=isT; b.onclick=()=>{selectedAvatar=av; renderAvatarPicker(pl);}; g.appendChild(b);
       });
     }
-
     function completeStudentJoin() {
-      const name = document.getElementById("inputStuName").value.replace(/\s+/g, "").trim();
+      const name=document.getElementById("inputStuName").value.replace(/\s+/g,"").trim();
       if (!name) return alert("이름을 입력해주세요!");
-
-      roomRef.child("players").once("value", snap => {
-        const players = snap.val() || {};
-        const existing = Object.values(players).find(p => p.name === name);
-        if (existing) {
-          if (confirm(`'${name}' 이름은 이미 참여 중입니다. 기존 점수로 이어할까요?`)) {
-            roomRef.child("players").off();
-            enterStudentGameScreen(existing);
-          }
-          return;
-        }
-        if (!selectedAvatar) return alert("캐릭터를 하나 골라주세요!");
-        if (Object.values(players).some(p => p.avatar === selectedAvatar)) {
-          return alert("방금 다른 친구가 그 캐릭터를 골랐어요! 다른 캐릭터를 골라주세요.");
-        }
-
-        const newId = "p_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        const newPlayer = { id: newId, name, avatar: selectedAvatar, score: 0, team: null };
-
+      roomRef.child("players").once("value", s => {
+        const pl=s.val()||{};
+        const ex=Object.values(pl).find(p=>p.name===name);
+        if (ex) { if(confirm(`'${name}' 이름으로 기존 점수를 이어할까요?`)){ roomRef.child("players").off(); enterStudentGame(ex); } return; }
+        if (!selectedAvatar) return alert("캐릭터를 골라주세요!");
+        if (Object.values(pl).some(p=>p.avatar===selectedAvatar)) return alert("다른 친구가 방금 골랐어요! 다시 골라주세요.");
+        const id="p_"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+        const np={id,name,avatar:selectedAvatar,score:0,team:null};
         roomRef.child("players").off();
-        roomRef.child(`players/${newId}`).set(newPlayer).then(() => enterStudentGameScreen(newPlayer));
+        roomRef.child(`players/${id}`).set(np).then(()=>enterStudentGame(np));
       });
     }
 
-    function enterStudentGameScreen(player) {
-      myStudentId = player.id;
-      myStudentName = `${player.avatar} ${player.name}`;
+    function enterStudentGame(player) {
+      myStudentId=player.id; myStudentName=`${player.avatar} ${player.name}`;
       localStorage.setItem(`cm_session_${roomCode}`, JSON.stringify(player));
-
+      showTopRoomCode(roomCode);
       document.getElementById("viewStudentJoin").classList.add("hidden");
       document.getElementById("viewStudentGame").classList.remove("hidden");
 
-      if (!drawerCanvasInitialized) {
-        initDrawerCanvas();
-        startCooldownWatcher();
-        drawerCanvasInitialized = true;
-      }
+      if (!stuCanvasReady) { initDrawerCanvas(); startCooldownWatcher(); setInterval(studentTickLoop, 200); stuCanvasReady=true; }
 
-      roomRef.child("strokesA").on("value", snap => {
-        if (myActiveLayer !== "A" || !isDrawing) redrawSingleDrawerLayer("A", snap.val());
+      roomRef.child("state").on("value", s => { stuState=s.val()||{}; updateStudentView(); });
+      roomRef.child("players").on("value", s => {
+        stuPlayers=s.val()||{};
+        if (!stuPlayers[myStudentId]) { localStorage.removeItem(`cm_session_${roomCode}`); alert("방에서 나가지게 되었습니다."); location.reload(); return; }
+        updateStudentView();
       });
-      roomRef.child("strokesB").on("value", snap => {
-        if (myActiveLayer !== "B" || !isDrawing) redrawSingleDrawerLayer("B", snap.val());
-      });
-
-      roomRef.on("value", snap => {
-        const data = snap.val();
-        if (!data) return;
-        if (!data.players || !data.players[myStudentId]) {
-          localStorage.removeItem(`cm_session_${roomCode}`);
-          alert("선생님에 의해 방에서 나가지게 되었습니다.");
-          location.reload();
-          return;
-        }
-        currentRoomData = data;
-        updateStudentUI(data);
-      });
+      roomRef.child("teamScores").on("value", s => { stuTeamScores=s.val()||{}; updateStudentView(); });
     }
 
-    function redrawSingleDrawerLayer(layer, strokes) {
-      const c = document.getElementById(layer === "A" ? "drawerCanvasA" : "drawerCanvasB");
-      if (!c) return;
-      const ctx = c.getContext("2d");
-      ctx.clearRect(0, 0, c.width, c.height);
-      if (strokes) Object.values(strokes).forEach(s => renderStrokeOnCtx(ctx, c, s));
-    }
-
-    function flushCurrentStroke() {
-      if (isDrawing && currentPoints.length > 0 && roomRef) {
-        roomRef.child(`strokes${myActiveLayer}`).push({
-          color: isEraser ? "ERASER" : currentColor,
-          size: currentSize,
-          points: currentPoints
+    function setStudentStrokeSubscription(shouldSub) {
+      if (shouldSub === stuStrokeSubOn) return;
+      stuStrokeSubOn = shouldSub;
+      const sRef = roomRef.child("strokes");
+      sRef.off();
+      stuStrokesMap = {};
+      redrawAllStrokes("drawerCanvas", stuStrokesMap);
+      if (shouldSub) {
+        sRef.on("child_added", snap => {
+          const s=snap.val();
+          if(!s || !stuState || s.turnKey !== stuState.turnKey) return;
+          stuStrokesMap[snap.key]=s;
+          const c=document.getElementById("drawerCanvas");
+          drawStrokeObj(c.getContext("2d"), c, s);
         });
-        roomRef.child(`currentStroke${myActiveLayer}`).set(null);
+        sRef.on("child_removed", snap => {
+          if (!stuStrokesMap[snap.key]) return;
+          delete stuStrokesMap[snap.key];
+          scheduleStuRedraw();
+        });
       }
-      isDrawing = false;
-      currentPoints = [];
     }
 
-    function updateStudentUI(data) {
-      const me = data.players[myStudentId];
-      const isTeam = data.mode === "team";
-      const myTeamInfo = (isTeam && me.team && TEAMS[me.team]) ? TEAMS[me.team] : null;
-
-      document.getElementById("stuMyInfo").textContent = myTeamInfo ? `${myTeamInfo.name} ${me.name}` : myStudentName;
-      const myScore = isTeam ? ((data.teamScores && me.team && data.teamScores[me.team]) || 0) : (me.score || 0);
-      document.getElementById("stuMyScore").textContent = `${myScore}점`;
-
-      const t = data.timeLeft ?? 120;
-      document.getElementById("stuTimer").textContent = `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`;
-      if (data.status === "choosing") {
-        document.getElementById("choiceTimer").textContent = data.choiceTimeLeft ?? 10;
+    function studentTickLoop() {
+      if (role!=="student" || !stuState) return;
+      if (stuState.status==="choosing") {
+        document.getElementById("stuTimer").textContent = "02:00";
+        if (stuState.choiceEndTime) {
+          document.getElementById("choiceTimer").textContent = Math.max(0, Math.ceil((stuState.choiceEndTime - serverNow())/1000));
+        }
+        return;
       }
-
-      const isDrawingTeamMember = isTeam
-        ? (me.team && me.team === data.drawingTeamId)
-        : (data.drawerAId === myStudentId);
-
-      const stuRelayEl = document.getElementById("stuRelayTimer");
-      if (isTeam && data.status === "playing" && isDrawingTeamMember && data.drawerBId) {
-        stuRelayEl.textContent = `🔄 교대 ${data.relayLeft ?? 20}초`;
-        stuRelayEl.classList.remove("hidden");
-      } else {
-        stuRelayEl.classList.add("hidden");
+      if (stuState.status!=="playing") {
+        if (stuState.status==="lobby") document.getElementById("stuTimer").textContent = "02:00";
+        return;
       }
+      const info = computeRelayInfo(stuState);
+      document.getElementById("stuTimer").textContent = `${String(Math.floor(info.remSec/60)).padStart(2,"0")}:${String(info.remSec%60).padStart(2,"0")}`;
+      const rEl = document.getElementById("stuRelayTimer");
+      if (!rEl.classList.contains("hidden")) rEl.textContent = `🔄 교대 ${info.relayLeft}초`;
+      updateStudentView();
+    }
 
-      if (data.turnKey && data.turnKey !== lastSeenTurnKey) {
-        lastSeenTurnKey = data.turnKey;
+    function updateStudentView() {
+      const me = stuPlayers[myStudentId]; if (!me || !stuState) return;
+      const isTeam = stuState.mode==="team";
+      const tInfo = (isTeam && me.team && TEAMS[me.team]) ? TEAMS[me.team] : null;
+      document.getElementById("stuMyInfo").textContent = tInfo ? `${tInfo.name} ${me.name}` : myStudentName;
+      document.getElementById("stuMyScore").textContent = `${isTeam ? ((me.team&&stuTeamScores[me.team])||0) : (me.score||0)}점`;
+
+      if (stuState.turnKey && stuState.turnKey !== lastSeenTurnKey) {
+        lastSeenTurnKey = stuState.turnKey;
         localStorage.removeItem("cm_cooldown_until");
+        stuStrokesMap = {};
+        redrawAllStrokes("drawerCanvas", stuStrokesMap);
+        currentColor = "#111827";
       }
 
-      const isMyTurnToDraw = (data.status === "playing" && data.activeDrawerId === myStudentId);
-      if (!isMyTurnToDraw && isDrawing) {
-        flushCurrentStroke();
+      const info = computeRelayInfo(stuState);
+      const isDrawingTeam = isTeam ? (me.team && me.team===stuState.drawingTeamId) : (stuState.drawerAId===myStudentId);
+      const isMyDraw = (stuState.status==="playing" && info.remSec>0 && info.activeId===myStudentId);
+
+      setStudentStrokeSubscription(stuState.status==="playing" && isDrawingTeam);
+
+      if (!isMyDraw && isDrawing) flushChunk(false);
+      if (isMyDraw && !wasMyDraw) {
+        document.body.classList.remove("turn-flash"); void document.body.offsetWidth; document.body.classList.add("turn-flash");
       }
+      wasMyDraw = isMyDraw;
 
-      if (isMyTurnToDraw && !wasMyActiveDraw) {
-        document.body.classList.remove("turn-flash");
-        void document.body.offsetWidth;
-        document.body.classList.add("turn-flash");
-      }
-      wasMyActiveDraw = isMyTurnToDraw;
+      const rEl = document.getElementById("stuRelayTimer");
+      if (isTeam && stuState.status==="playing" && isDrawingTeam && stuState.drawerBId) rEl.classList.remove("hidden");
+      else rEl.classList.add("hidden");
 
-      const myWinnerKey = isTeam ? me.team : myStudentId;
-      const myMultiRank = (data.multiWinners && myWinnerKey && data.multiWinners[myWinnerKey]) || 0;
-      const stateKey = `${data.status}|${data.turnKey}|${data.activeDrawerId}|${myMultiRank}|${data.mission}|${me.team}`;
-      if (stateKey === prevStuStateKey) return;
-      prevStuStateKey = stateKey;
+      const myWKey = isTeam ? me.team : myStudentId;
+      const myRank = (stuState.multiWinners && myWKey && stuState.multiWinners[myWKey]) || 0;
+      const stateKey = `${stuState.status}|${stuState.turnKey}|${isMyDraw}|${info.slot}|${myRank}|${me.team}`;
+      if (stateKey === prevStuKey) return;
+      prevStuKey = stateKey;
 
-      const guesserArea = document.getElementById("guesserArea");
-      const statusCard = document.getElementById("studentStatusCard");
-      const choiceCard = document.getElementById("drawerChoiceCard");
-      const canvasArea = document.getElementById("drawerCanvasArea");
+      const gArea=document.getElementById("guesserArea"), sCard=document.getElementById("studentStatusCard");
+      const cCard=document.getElementById("drawerChoiceCard"), dArea=document.getElementById("drawerCanvasArea");
+      gArea.classList.add("hidden"); sCard.classList.add("hidden"); cCard.classList.add("hidden"); dArea.classList.add("hidden");
 
-      guesserArea.classList.add("hidden");
-      statusCard.classList.add("hidden");
-      choiceCard.classList.add("hidden");
-      canvasArea.classList.add("hidden");
-
-      if (data.status === "lobby") {
-        statusCard.classList.remove("hidden");
-        document.getElementById("stuStatusTitle").textContent = myTeamInfo ? `${myTeamInfo.name} 배정 완료!` : "입장 완료! 대기 중...";
+      if (stuState.status==="lobby") {
+        sCard.classList.remove("hidden");
+        document.getElementById("stuStatusTitle").textContent = tInfo ? `${tInfo.name} 배정 완료!` : "입장 완료! 대기 중...";
         document.getElementById("stuStatusDesc").textContent = "선생님이 게임을 시작하면 바로 시작됩니다.";
       } else if (isTeam && !me.team) {
-        statusCard.classList.remove("hidden");
+        sCard.classList.remove("hidden");
         document.getElementById("stuStatusTitle").textContent = "👀 관전 중 (팀 미배정)";
-        document.getElementById("stuStatusDesc").textContent = "게임이 이미 진행 중입니다. 앞 화면을 보며 함께 즐겨주세요!";
-      } else if (data.status === "choosing") {
-        if (data.drawerAId === myStudentId) {
-          choiceCard.classList.remove("hidden");
-          if (data.wordChoices) {
-            document.getElementById("btnWord0").textContent = data.wordChoices[0];
-            document.getElementById("btnWord1").textContent = data.wordChoices[1];
-          }
+        document.getElementById("stuStatusDesc").textContent = "게임이 이미 진행 중입니다. 앞 화면을 함께 봐주세요!";
+      } else if (stuState.status==="choosing") {
+        if (stuState.drawerAId===myStudentId) {
+          cCard.classList.remove("hidden");
+          if (stuState.wordChoices) { document.getElementById("btnWord0").textContent=stuState.wordChoices[0]; document.getElementById("btnWord1").textContent=stuState.wordChoices[1]; }
         } else {
-          statusCard.classList.remove("hidden");
-          const dA = data.players[data.drawerAId];
+          sCard.classList.remove("hidden");
+          const dA=stuPlayers[stuState.drawerAId];
           document.getElementById("stuStatusTitle").textContent = dA ? `${dA.avatar} ${dA.name} 친구가 단어를 고르는 중...` : "단어 선택 중...";
-          document.getElementById("stuStatusDesc").textContent = isDrawingTeamMember
-            ? "우리 팀 차례입니다! 곧 제시어가 공개됩니다."
-            : "곧 그림이 시작됩니다! 앞 화면을 주목하세요.";
+          document.getElementById("stuStatusDesc").textContent = isDrawingTeam ? "우리 팀 차례입니다! 곧 제시어가 공개됩니다." : "곧 그림이 시작됩니다! 앞 화면을 주목하세요.";
         }
-      } else if (data.status === "playing") {
-        if (isDrawingTeamMember) {
-          if (isMyTurnToDraw) {
-            canvasArea.classList.remove("hidden");
-            myActiveLayer = data.activeSlot || "A";
-            document.getElementById("drawerWordDisplay").textContent = data.selectedWord || "-";
-            const turnBanner = document.getElementById("myTurnBanner");
-            if (isTeam && data.drawerBId) {
-              turnBanner.textContent = myActiveLayer === "A"
-                ? "🔥 지금 내 차례! (🖤 검정 펜으로 선 그리기!)"
-                : "🔥 지금 내 차례! (🌈 컬러 펜으로 색칠하기!)";
-              turnBanner.classList.remove("hidden");
-            } else {
-              turnBanner.classList.add("hidden");
-            }
-            applyDrawerConstraints(data);
-            redrawSingleDrawerLayer("A", data.strokesA);
-            redrawSingleDrawerLayer("B", data.strokesB);
+      } else if (stuState.status==="playing") {
+        if (isDrawingTeam) {
+          if (isMyDraw) {
+            dArea.classList.remove("hidden");
+            myActiveSlot = info.slot || "A";
+            document.getElementById("drawerWordDisplay").textContent = stuState.selectedWord || "-";
+            const tb=document.getElementById("myTurnBanner");
+            if (isTeam && stuState.drawerBId) {
+              tb.textContent = myActiveSlot==="A" ? "🔥 지금 내 차례! (🖤 검정 펜으로 그리기!)" : "🔥 지금 내 차례! (🌈 컬러 펜으로 덧칠하기!)";
+              tb.classList.remove("hidden");
+            } else tb.classList.add("hidden");
+            applyDrawerConstraints();
           } else {
-            statusCard.classList.remove("hidden");
-            const activeP = data.players[data.activeDrawerId];
-            document.getElementById("stuStatusTitle").textContent = `🎨 제시어: [ ${data.selectedWord} ]`;
-            document.getElementById("stuStatusDesc").textContent =
-              `파트너 ${activeP ? activeP.name : ''} 친구가 그리는 중!\n앞 화면을 보며 다음에 이어 그릴 준비를 하세요!`;
+            sCard.classList.remove("hidden");
+            const ap=stuPlayers[info.activeId];
+            document.getElementById("stuStatusTitle").textContent = `🎨 제시어: [ ${stuState.selectedWord} ]`;
+            document.getElementById("stuStatusDesc").textContent = `파트너 ${ap?ap.name:''} 친구가 그리는 중!\n앞 화면을 보며 이어 그릴 준비를 하세요!`;
           }
         } else {
-          if (myMultiRank > 0) {
-            statusCard.classList.remove("hidden");
-            document.getElementById("stuStatusTitle").textContent = `🎉 ${myMultiRank}등 정답!`;
+          if (myRank>0) {
+            sCard.classList.remove("hidden");
+            document.getElementById("stuStatusTitle").textContent = `🎉 ${myRank}등 정답!`;
             document.getElementById("stuStatusDesc").textContent = "다른 친구가 맞힐 때까지 잠시 기다려주세요.";
           } else {
-            guesserArea.classList.remove("hidden");
-            statusCard.classList.remove("hidden");
-            document.getElementById("guesserHintText").textContent = isTeam
-              ? "앞 화면을 보고 정답을 입력하세요! (오답 시 팀 점수 -2점)"
-              : "앞 화면을 보고 정답을 입력하세요!";
-            document.getElementById("stuStatusTitle").textContent = isTeam
-              ? `🎨 ${TEAMS[data.drawingTeamId].name}이 그리는 중!`
-              : `🎨 ${data.players[data.drawerAId].name} 친구가 그리는 중!`;
-            document.getElementById("stuStatusDesc").textContent =
-              data.mission === "multi_winner"
-                ? "⚡ 선착순 1·2·3등 차등지급 라운드!"
-                : "위 입력창에 정답을 입력해 보세요.";
+            gArea.classList.remove("hidden"); sCard.classList.remove("hidden");
+            document.getElementById("guesserHintText").textContent = isTeam ? "앞 화면을 보고 정답을 입력하세요! (오답 시 팀 점수 -2점)" : "앞 화면을 보고 정답을 입력하세요!";
+            document.getElementById("stuStatusTitle").textContent = isTeam ? `🎨 ${TEAMS[stuState.drawingTeamId].name}이 그리는 중!` : `🎨 ${stuPlayers[stuState.drawerAId]?.name||''} 친구가 그리는 중!`;
+            document.getElementById("stuStatusDesc").textContent = "위 입력창에 정답을 입력해 보세요.";
           }
         }
-      } else if (data.status === "round_end") {
-        statusCard.classList.remove("hidden");
-        document.getElementById("stuStatusTitle").textContent = data.winner ? `🎉 정답 공개!` : "⏰ 시간 초과!";
-        document.getElementById("stuStatusDesc").textContent = `정답: [ ${data.selectedWord} ] / 다음 차례를 기다려주세요.`;
-      } else if (data.status === "finished") {
-        statusCard.classList.remove("hidden");
+      } else if (stuState.status==="round_end") {
+        sCard.classList.remove("hidden");
+        document.getElementById("stuStatusTitle").textContent = stuState.winner ? "🎉 정답 공개!" : "⏰ 시간 초과!";
+        document.getElementById("stuStatusDesc").textContent = `정답: [ ${stuState.selectedWord} ] / 다음 차례를 기다려주세요.`;
+      } else if (stuState.status==="finished") {
+        sCard.classList.remove("hidden");
         document.getElementById("stuStatusTitle").textContent = "🏆 모든 라운드가 끝났습니다!";
         document.getElementById("stuStatusDesc").textContent = "앞 화면에서 최종 순위와 명작 갤러리를 확인하세요!";
       }
     }
 
-    function applyDrawerConstraints(data) {
-      const alertBox = document.getElementById("drawerMissionAlert");
-      const colorBtns = document.querySelectorAll(".color-btn");
-      const btnEraser = document.getElementById("btnEraser");
-      const btnUndo = document.getElementById("btnUndo");
-      const btnClear = document.getElementById("btnClear");
+    function applyDrawerConstraints() {
+      const aBox=document.getElementById("drawerMissionAlert"), cBtns=document.querySelectorAll(".color-btn");
+      const bU=document.getElementById("btnUndo"), bC=document.getElementById("btnClear");
+      cBtns.forEach(b=>b.disabled=false); bU.disabled=false; bC.disabled=false; aBox.classList.add("hidden");
+      const isRelay = (stuState.mode==="team" && stuState.drawerBId);
 
-      colorBtns.forEach(b => b.disabled = false);
-      btnEraser.disabled = false; btnUndo.disabled = false; btnClear.disabled = false;
-      alertBox.classList.add("hidden");
-
-      const isTeamRelay = (data.mode === "team" && data.drawerBId);
-
-      if (data.mission === "black_only") {
-        alertBox.textContent = "🖤 미션: 검정 펜만 사용!";
-        alertBox.classList.remove("hidden");
-        colorBtns.forEach(b => { if (b.dataset.hex !== "#111827") b.disabled = true; });
-        setColor("#111827", colorBtns[0]);
-      } else if (isTeamRelay) {
-        if (myActiveLayer === "A") {
-          colorBtns.forEach(b => { if (b.dataset.hex !== "#111827") b.disabled = true; });
-          setColor("#111827", colorBtns[0]);
+      if (stuState.mission==="black_only") {
+        aBox.textContent="🖤 검정 펜 전용!"; aBox.classList.remove("hidden");
+        cBtns.forEach(b=>{if(b.dataset.hex!=="#111827")b.disabled=true;}); setColor("#111827",cBtns[0]);
+      } else if (isRelay) {
+        if (myActiveSlot==="A") {
+          cBtns.forEach(b=>{if(b.dataset.hex!=="#111827")b.disabled=true;}); setColor("#111827",cBtns[0]);
         } else {
-          colorBtns.forEach(b => { if (b.dataset.hex === "#111827") b.disabled = true; });
-          setColor("#ef4444", colorBtns[1]);
+          // B는 검정만 비활성화하고, 직전에 쓰던 컬러 색상이 있으면 그대로 유지!
+          cBtns.forEach(b=>{if(b.dataset.hex==="#111827")b.disabled=true;});
+          if (currentColor === "#111827") setColor("#ef4444", cBtns[1]);
+          else {
+            const match = Array.from(cBtns).find(b => b.dataset.hex === currentColor);
+            setColor(currentColor, match || cBtns[1]);
+          }
         }
       } else {
-        setColor("#111827", colorBtns[0]);
+        const match = Array.from(cBtns).find(b => b.dataset.hex === currentColor);
+        setColor(currentColor, match || cBtns[0]);
       }
 
-      if (data.mission === "no_erase") {
-        alertBox.textContent = "🚫 미션: 지우개·되돌리기 금지!";
-        alertBox.classList.remove("hidden");
-        btnEraser.disabled = true; btnUndo.disabled = true; btnClear.disabled = true;
-      }
+      if (stuState.mission==="no_erase") { aBox.textContent="🚫 취소·지우기 금지!"; aBox.classList.remove("hidden"); bU.disabled=true; bC.disabled=true; }
     }
 
-    function selectWord(idx) {
-      if (!currentRoomData || !currentRoomData.wordChoices) return;
-      roomRef.child("selectedWord").set(currentRoomData.wordChoices[idx]);
-    }
-
+    function selectWord(i) { if(stuState?.wordChoices) roomRef.child("state/selectedWord").set(stuState.wordChoices[i]); }
     function startCooldownWatcher() {
       setInterval(() => {
-        const until = parseInt(localStorage.getItem("cm_cooldown_until") || "0");
-        const rem = Math.ceil((until - Date.now()) / 1000);
-        const input = document.getElementById("inputAnswer");
-        const btn = document.getElementById("btnSubmitAnswer");
-        const msg = document.getElementById("cooldownMsg");
-
-        if (rem > 0) {
-          input.disabled = true; btn.disabled = true;
-          msg.textContent = `⏳ 오답 쿨타임! ${rem}초 뒤에 다시 입력할 수 있습니다.`;
-          msg.classList.remove("hidden");
-        } else {
-          input.disabled = false; btn.disabled = false;
-          msg.classList.add("hidden");
-        }
+        const rem = Math.ceil((parseInt(localStorage.getItem("cm_cooldown_until")||"0") - Date.now())/1000);
+        const inp=document.getElementById("inputAnswer"), btn=document.getElementById("btnSubmitAnswer"), msg=document.getElementById("cooldownMsg");
+        if (rem>0) { inp.disabled=true; btn.disabled=true; msg.textContent=`⏳ 오답 쿨타임! ${rem}초 뒤 다시 입력 가능`; msg.classList.remove("hidden"); }
+        else { inp.disabled=false; btn.disabled=false; msg.classList.add("hidden"); }
       }, 250);
     }
-
     function submitAnswer() {
-      const input = document.getElementById("inputAnswer");
-      const text = input.value.trim();
-      if (!text || !currentRoomData || currentRoomData.status !== "playing") return;
-      const until = parseInt(localStorage.getItem("cm_cooldown_until") || "0");
-      if (Date.now() < until) return;
-
-      const cleanGuess = text.replace(/\s+/g, "");
-      const cleanWord = (currentRoomData.selectedWord || "").replace(/\s+/g, "");
-
-      roomRef.child("guesses").push({
-        playerId: myStudentId,
-        playerName: myStudentName,
-        text: text,
-        turnKey: currentRoomData.turnKey || "",
-        ts: Date.now()
-      });
-      input.value = "";
-
-      if (cleanGuess !== cleanWord) {
-        localStorage.setItem("cm_cooldown_until", String(Date.now() + 10000));
-      }
+      const inp=document.getElementById("inputAnswer"), txt=inp.value.trim();
+      if (!txt || !stuState || stuState.status!=="playing") return;
+      if (Date.now() < parseInt(localStorage.getItem("cm_cooldown_until")||"0")) return;
+      const cG=txt.replace(/\s+/g,""), cW=(stuState.selectedWord||"").replace(/\s+/g,"");
+      roomRef.child("guesses").push({ playerId:myStudentId, playerName:myStudentName, text:txt, turnKey:stuState.turnKey||"", ts:Date.now() });
+      inp.value="";
+      if (cG !== cW) localStorage.setItem("cm_cooldown_until", String(Date.now()+10000));
     }
 
-    // ================= 출제자 2중 레이어 캔버스 그리기 =================
+    // ================= 0.2초 조각 전송 그리기 엔진 (덧칠 가능) =================
+    function flushChunk(keepLastPoint=false) {
+      if (!currentPoints.length || !roomRef || !stuState || stuState.status!=="playing") {
+        isDrawing=false; currentPoints=[]; return;
+      }
+      const ptsToSend = [...currentPoints];
+      const lastPt = ptsToSend[ptsToSend.length-1];
+      roomRef.child("strokes").push({
+        turnKey: stuState.turnKey || "",
+        owner: myActiveSlot,
+        strokeId: curStrokeId,
+        color: currentColor,
+        size: currentSize,
+        points: ptsToSend
+      });
+      if (keepLastPoint) { currentPoints = [lastPt]; }
+      else { isDrawing = false; currentPoints = []; }
+    }
+
     function initDrawerCanvas() {
-      const touchTarget = document.getElementById("drawerCanvasA");
-
+      const canvas = document.getElementById("drawerCanvas");
+      const ctx = canvas.getContext("2d");
       const getPos = (e) => {
-        const rect = touchTarget.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return [
-          Number(((clientX - rect.left) / rect.width).toFixed(3)),
-          Number(((clientY - rect.top) / rect.height).toFixed(3))
-        ];
+        const r=canvas.getBoundingClientRect();
+        const cx=e.touches?e.touches[0].clientX:e.clientX, cy=e.touches?e.touches[0].clientY:e.clientY;
+        return [Number(((cx-r.left)/r.width).toFixed(3)), Number(((cy-r.top)/r.height).toFixed(3))];
       };
-
-      const getActiveCanvas = () => document.getElementById(myActiveLayer === "A" ? "drawerCanvasA" : "drawerCanvasB");
-
       const startDraw = (e) => {
-        if (!currentRoomData || currentRoomData.status !== "playing" || currentRoomData.activeDrawerId !== myStudentId) return;
+        const info = computeRelayInfo(stuState);
+        if (!stuState || stuState.status!=="playing" || info.remSec<=0 || info.activeId!==myStudentId) return;
         e.preventDefault();
         isDrawing = true;
+        curStrokeId = myActiveSlot + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2,4);
         const pos = getPos(e);
-        currentPoints = [pos];
-        const c = getActiveCanvas();
-        renderStrokeOnCtx(c.getContext("2d"), c, { color: isEraser ? "ERASER" : currentColor, size: currentSize, points: currentPoints });
+        currentPoints = [pos]; lastChunkTime = Date.now();
+        drawStrokeObj(ctx, canvas, { color:currentColor, size:currentSize, points:currentPoints });
       };
-
       const moveDraw = (e) => {
         if (!isDrawing) return;
         e.preventDefault();
         const pos = getPos(e);
         currentPoints.push(pos);
-
-        const c = getActiveCanvas();
         const len = currentPoints.length;
-        if (len >= 2) {
-          renderStrokeOnCtx(c.getContext("2d"), c, {
-            color: isEraser ? "ERASER" : currentColor,
-            size: currentSize,
-            points: [currentPoints[len - 2], pos]
-          });
-        }
-
-        const now = Date.now();
-        if (now - lastSendTime > 70) {
-          lastSendTime = now;
-          roomRef.child(`currentStroke${myActiveLayer}`).set({
-            color: isEraser ? "ERASER" : currentColor, size: currentSize, points: currentPoints
-          });
+        if (len>=2) drawStrokeObj(ctx, canvas, { color:currentColor, size:currentSize, points:[currentPoints[len-2],pos] });
+        if (Date.now() - lastChunkTime > 180) {
+          lastChunkTime = Date.now();
+          flushChunk(true);
         }
       };
-
-      const endDraw = () => {
-        if (!isDrawing) return;
-        flushCurrentStroke();
-      };
-
-      touchTarget.addEventListener("mousedown", startDraw);
-      touchTarget.addEventListener("mousemove", moveDraw);
-      window.addEventListener("mouseup", endDraw);
-      touchTarget.addEventListener("touchstart", startDraw, { passive: false });
-      touchTarget.addEventListener("touchmove", moveDraw, { passive: false });
-      touchTarget.addEventListener("touchend", endDraw);
-      touchTarget.addEventListener("touchcancel", endDraw);
+      const endDraw = () => { if(isDrawing) flushChunk(false); };
+      canvas.addEventListener("mousedown",startDraw); canvas.addEventListener("mousemove",moveDraw); window.addEventListener("mouseup",endDraw);
+      canvas.addEventListener("touchstart",startDraw,{passive:false}); canvas.addEventListener("touchmove",moveDraw,{passive:false});
+      canvas.addEventListener("touchend",endDraw); canvas.addEventListener("touchcancel",endDraw);
     }
 
-    function setColor(hex, btn) {
-      isEraser = false;
-      currentColor = hex;
-      currentSize = savedBrushSize;
-      document.getElementById("btnEraser").classList.remove("active");
-      document.querySelectorAll(".color-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
-    function setSize(sz, btn) {
-      savedBrushSize = sz;
-      if (!isEraser) currentSize = sz;
-      document.querySelectorAll(".size-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
-    function setEraser(btn) {
-      isEraser = true;
-      currentSize = 26;
-      document.querySelectorAll(".color-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
+    function setColor(hex,btn){ currentColor=hex; document.querySelectorAll(".color-btn").forEach(b=>b.classList.remove("active")); if(btn)btn.classList.add("active"); }
+    function setSize(sz,btn){ currentSize=sz; document.querySelectorAll(".size-btn").forEach(b=>b.classList.remove("active")); if(btn)btn.classList.add("active"); }
+
     function undoStroke() {
-      const keyName = `strokes${myActiveLayer}`;
-      if (!currentRoomData || !currentRoomData[keyName]) return;
-      const keys = Object.keys(currentRoomData[keyName]);
-      if (keys.length === 0) return;
-      roomRef.child(`${keyName}/${keys[keys.length - 1]}`).remove().then(() => {
-        roomRef.child(keyName).once("value", snap => {
-          redrawSingleDrawerLayer(myActiveLayer, snap.val());
-        });
-      });
+      const keys = Object.keys(stuStrokesMap).sort();
+      let targetStrokeId = null;
+      for (let i=keys.length-1;i>=0;i--) {
+        if (stuStrokesMap[keys[i]].owner === myActiveSlot) { targetStrokeId = stuStrokesMap[keys[i]].strokeId; break; }
+      }
+      if (!targetStrokeId) return;
+      const updates = {};
+      keys.forEach(k => { if (stuStrokesMap[k].strokeId === targetStrokeId) updates[k] = null; });
+      roomRef.child("strokes").update(updates);
     }
+
     function clearCanvas() {
-      roomRef.child(`strokes${myActiveLayer}`).set(null);
-      roomRef.child(`currentStroke${myActiveLayer}`).set(null);
-      redrawSingleDrawerLayer(myActiveLayer, null);
+      const updates = {};
+      Object.keys(stuStrokesMap).forEach(k => { if (stuStrokesMap[k].owner === myActiveSlot) updates[k] = null; });
+      if (Object.keys(updates).length) roomRef.child("strokes").update(updates);
     }
   </script>
 </body>
